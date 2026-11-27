@@ -151,3 +151,26 @@ def test_substantial_counts_characters_only_where_words_are_unavailable() -> Non
     assert not _substantial(_flatten(TITLE_PAGE))
     assert _substantial(" ".join(["word"] * 40))
     assert not _substantial(" ".join(["word"] * 39))
+
+
+def test_a_short_first_passage_is_followed_by_the_next_until_the_page_is_full(
+    store: Store, fake_ai: FakeAIClient
+) -> None:
+    """A Chinese chunk can be one short paragraph; the page shows more than it,
+    joined without a space between two runs of Chinese."""
+    # Long enough to count as an opening (MIN_OPENING_CHARS), short of a page.
+    first = "話說山東登州府東門外有一座大山，名叫蓬萊山。山上有個閣子，名叫蓬萊閣。這閣造得畫棟飛雲。" * 2
+    book_id = _seed(
+        store,
+        fake_ai,
+        [(1, CH1_TITLE), (2, CH2_TITLE)],
+        [(1, first), (1, CH1_BODY), (2, CH2_BODY)],
+    )
+    openings = store.get_chapter_openings(book_id)
+
+    assert openings[1].startswith(first)
+    assert len(openings[1]) > len(first)
+    assert first + _flatten(CH1_BODY)[:5] in openings[1]
+    # Never reaches into the next chapter.
+    assert _flatten(CH2_BODY)[:10] not in openings[1]
+    assert len(store.get_chapter_openings(book_id, chars=40)[1]) <= 40

@@ -1005,3 +1005,15 @@
     animation: none;
   }
 }
+
+/* ---- Chinese is never slanted ------------------------------------- */
+
+/* CJK faces have no italic; the browser fakes one by shearing the glyphs.
+   Book content is tagged with its language (questions, answers, pages,
+   suggestions), and whatever italic a component asks for, Chinese stays
+   upright. !important because it is a property of the script, not of any
+   one component's styling. */
+:lang(zh) {
+  font-style: normal !important;
+}
+
