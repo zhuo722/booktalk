@@ -1894,6 +1894,7 @@
 
 .brand__mark {
   display: flex;
+  flex-shrink: 0;
   color: var(--blue);
   transition: transform var(--t) var(--ease);
 }
@@ -2220,7 +2221,11 @@
     padding-block: var(--sp-4);
   }
 
+  /* flex: none, not just a height: in this column the stage's flex: 1 has
+     a zero basis, which beat the height and collapsed the book to nothing
+     — the page then spilled out under the chapter strip. */
   .stage {
+    flex: none;
     height: 17rem;
   }
 
@@ -2394,3 +2399,73 @@
     0.35rem 0 0 var(--blue-soft);
   border-radius: 2px;
 }
+
+/* ---- The reader on narrow screens ---------------------------------- */
+
+/* Declared after the base .reader rule on purpose: the earlier media
+   queries set --shelf-pad too, but the base rule comes later in the file
+   and won at every width, so phones kept the desktop's 64px inset. */
+@media (max-width: 1080px) {
+  .reader {
+    --shelf-pad: var(--sp-6);
+  }
+
+  /* Stacked under the book, the conversation has a few hundred pixels:
+     the desktop's head offset and vertical centring left a hole above the
+     starter and pushed its questions under the dock. */
+  .reader .studio__body {
+    padding-top: var(--sp-4);
+  }
+
+  .reader .studio__body--center {
+    align-content: start;
+  }
+}
+
+@media (max-width: 560px) {
+  .reader {
+    --shelf-pad: var(--sp-4);
+    padding-right: var(--sp-4);
+    padding-top: var(--sp-3);
+  }
+
+  /* The mark alone is the way home; the book's title gets the line. */
+  .reader__head .brand__words {
+    display: none;
+  }
+
+  .reader__head {
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-3);
+  }
+
+  .reader__title {
+    font-size: var(--text-17);
+  }
+
+  .stage {
+    height: 14.5rem;
+  }
+
+  .tome__block {
+    width: 9rem;
+  }
+
+  .page {
+    left: 4rem;
+    padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  }
+
+  .page__title {
+    font-size: var(--text-20);
+  }
+
+  .page__body {
+    font-size: var(--text-13);
+  }
+
+  .pager {
+    margin-top: var(--sp-3);
+  }
+}
+

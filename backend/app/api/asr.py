@@ -28,6 +28,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, s
 
 from app.api import get_ai, get_settings, get_store
 from app.models import AsrResponse
+from app.services.openai_client import describe_failure
 from app.speech.phonetics import (
     PROMPT_TERMS,
     asr_prompt,
@@ -111,9 +112,12 @@ def transcribe_audio(
             if echoes_prompt(text, prompt):
                 text = ""
     except Exception as exc:  # noqa: BLE001 - surfaced to the user as a 502
+        logger.warning("transcription failed", exc_info=True)
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
-            detail="Transcription failed: {0}".format(exc),
+            detail="Voice input is unavailable: {0} You can type the question instead.".format(
+                describe_failure(exc, "the transcription service failed.")
+            ),
         ) from exc
     duration_ms = int(round((time.monotonic() - started) * 1000))
 

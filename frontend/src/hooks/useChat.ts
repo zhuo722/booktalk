@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudioQueue } from "../lib/audioQueue";
 import { postSSE } from "../lib/sse";
+import { primeLocalVoice, speakLocally, stopLocalVoice } from "../lib/localVoice";
 import { ApiError, cancelTurn } from "../lib/api";
 import type {
   ChatStage,
@@ -20,6 +21,8 @@ interface ActiveTurn {
   bookId: string;
   exchangeId: string;
   turnId: string | null;
+  /** The server said it cannot voice this answer; the browser will. */
+  localVoice: boolean;
 }
 
 export interface ChatApi {
@@ -131,12 +134,19 @@ export function useChat(
       setStreamingBookId(null);
     }
     audioQueue.stop();
+    stopLocalVoice();
   }, [audioQueue, finalizePartial]);
 
   const runStream = useCallback(
     (bookId: string, exchangeId: string, question: string) => {
       const controller = new AbortController();
-      const turn: ActiveTurn = { controller, bookId, exchangeId, turnId: null };
+      const turn: ActiveTurn = {
+        controller,
+        bookId,
+        exchangeId,
+        turnId: null,
+        localVoice: false,
+      };
       activeRef.current = turn;
       setStreamingBookId(bookId);
       lastAudibleRef.current = { bookId, exchangeId };
@@ -210,6 +220,9 @@ export function useChat(
                   : undefined,
             });
             break;
+          case "voice":
+            if (payload.server === false) turn.localVoice = true;
+            break;
           case "done": {
             sawDone = true;
             // No further audio events will arrive: release any segments
@@ -217,6 +230,16 @@ export function useChat(
             audioQueue.finish();
             const answer =
               typeof payload.answer === "string" ? payload.answer : null;
+            // The server could not voice this one: read it aloud here, and
+            // drive the same "speaking" state its own audio would have.
+            if (turn.localVoice && answer && activeRef.current === turn) {
+              setSpeaking({ bookId, exchangeId });
+              speakLocally(answer, () =>
+                setSpeaking((cur) =>
+                  cur?.exchangeId === exchangeId ? null : cur,
+                ),
+              );
+            }
             const timings = (payload.timings as ChatTimings) ?? null;
             patch((x) => ({
               ...x,
@@ -308,6 +331,7 @@ export function useChat(
       if (!trimmed) return;
       stopAll();
       audioQueue.start(); // inside the user gesture (Safari/iOS)
+      primeLocalVoice(); // the fallback voice needs the same gesture
       const exchange = newExchange(trimmed, via);
       setThreads((prev) => ({
         ...prev,
@@ -325,6 +349,7 @@ export function useChat(
       if (!exchange) return;
       stopAll();
       audioQueue.start();
+      primeLocalVoice();
       patchExchange(bookId, exchangeId, (x) => ({
         ...newExchange(x.question, x.via),
         id: x.id,

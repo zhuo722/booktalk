@@ -4,6 +4,7 @@ import type { CitedPassage } from "./lib/types";
 import { Tooltip } from "radix-ui";
 import { AudioQueue } from "./lib/audioQueue";
 import { getHealth } from "./lib/api";
+import { languageOf, primeLocalVoice } from "./lib/localVoice";
 import { useChat } from "./hooks/useChat";
 import { isIngesting, useLibrary } from "./hooks/useLibrary";
 import { Composer } from "./components/Composer";
@@ -269,9 +270,13 @@ export default function App() {
                     : "empty-library"
             }
             bookId={activeBook?.book_id ?? null}
+            lang={activeBook ? languageOf(activeBook.title) : "en-US"}
             onAsk={ask}
             onError={pushToast}
-            primeAudio={() => audioQueue.start()}
+            primeAudio={() => {
+              audioQueue.start();
+              primeLocalVoice();
+            }}
           />
         </div>
       </Reader>

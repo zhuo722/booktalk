@@ -11,6 +11,8 @@ import { IconClose, IconSend } from "./Icons";
 import { MicButton } from "./MicButton";
 import type { MicState } from "./MicButton";
 import { Visualizer } from "./Visualizer";
+import { browserAsrSupported, startBrowserAsr } from "../lib/browserAsr";
+import type { BrowserTake } from "../lib/browserAsr";
 
 /** Why the composer is unavailable; null when a ready book is selected. */
 export type ComposerBlock = "empty-library" | "ingesting" | "failed" | null;
@@ -24,6 +26,8 @@ interface ComposerProps {
   onError: (message: string) => void;
   /** Create/resume the playback AudioContext inside the user gesture. */
   primeAudio: () => void;
+  /** The book's language, for the browser's recognizer when it stands in. */
+  lang?: "zh-CN" | "en-US";
 }
 
 const BLOCK_COPY: Record<Exclude<ComposerBlock, null>, string> = {
@@ -44,6 +48,7 @@ export function Composer({
   onAsk,
   onError,
   primeAudio,
+  lang = "en-US",
 }: ComposerProps) {
   const disabled = block !== null;
   const [text, setText] = useState("");
@@ -54,6 +59,11 @@ export function Composer({
   const recordingRef = useRef<Recording | null>(null);
   const [recording, setRecording] = useState<Recording | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Set once the server's transcription has failed: from then on the
+  // browser's own recognizer listens alongside the recording and its
+  // transcript is used instead of uploading the clip.
+  const [browserAsr, setBrowserAsr] = useState(false);
+  const browserTakeRef = useRef<BrowserTake | null>(null);
 
   // Recording clock.
   useEffect(() => {
@@ -82,6 +92,8 @@ export function Composer({
       alive.current = false;
       recordingRef.current?.cancel();
       recordingRef.current = null;
+      browserTakeRef.current?.cancel();
+      browserTakeRef.current = null;
     };
   }, []);
 
@@ -102,6 +114,13 @@ export function Composer({
       primeAudio(); // playback context needs this gesture (Safari/iOS)
       try {
         const rec = await startRecording();
+        if (browserAsr) {
+          try {
+            browserTakeRef.current = startBrowserAsr(lang);
+          } catch {
+            browserTakeRef.current = null;
+          }
+        }
         recordingRef.current = rec;
         setRecording(rec);
         setMicNote(null);
@@ -128,23 +147,46 @@ export function Composer({
       setRecording(null);
       setMicState("busy");
       setLevel(0);
+      const take = browserTakeRef.current;
+      browserTakeRef.current = null;
       try {
         const { blob, filename, durationMs } = await rec.stop();
         if (durationMs < 400) {
+          take?.cancel();
           onError("That was too short to transcribe — hold the mic a moment longer.");
           return;
         }
-        const { text: transcript } = await transcribe(blob, filename, bookId);
+        let transcript: string;
+        if (take) {
+          transcript = await take.stop();
+          if (!transcript) {
+            onError("Nothing intelligible was heard — try again, a little closer to the mic.");
+            return;
+          }
+        } else {
+          transcript = (await transcribe(blob, filename, bookId)).text;
+        }
         if (!alive.current) return;
         onAsk(transcript, "voice");
       } catch (err) {
         if (!alive.current) return;
+        if (err instanceof ApiError && err.status === 502 && browserAsrSupported()) {
+          // The server cannot transcribe; the browser can. Say so where the
+          // mic is, and let the next press use it.
+          setBrowserAsr(true);
+          setMicNote(
+            "The server's voice input is unavailable right now, so your browser will transcribe instead. Press the mic and ask again — or type your question below.",
+          );
+          return;
+        }
         onError(
           err instanceof ApiError && err.status === 422
             ? "Nothing intelligible was heard — try again, a little closer to the mic."
             : err instanceof ApiError
               ? err.message
-              : "Transcription failed.",
+              : err instanceof Error
+                ? err.message
+                : "Transcription failed.",
         );
       } finally {
         // Unconditionally: setting state on an unmounted component is a no-op

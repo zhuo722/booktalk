@@ -215,10 +215,21 @@ def retrieve(
     dense_weight, bm25_weight = _leg_weights(weights)
 
     if index.matrix.size:
-        query_vector = ai.embed([question])[0]
-        dense_hits = dense.top_k(index.matrix, query_vector, dense_top_k)
-        rankings.append([row for row, _ in dense_hits])
-        leg_weights.append(dense_weight)
+        try:
+            query_vector = ai.embed([question])[0]
+        except Exception:  # noqa: BLE001 - lexical retrieval still answers
+            # The embedding provider is down or out of credit. BM25 alone is
+            # the eval's weaker arm, not a broken one: answer from it rather
+            # than failing the turn. (A dense-only call has nothing to fall
+            # back to, so it still raises.)
+            if dense_only:
+                raise
+            logger.warning("query embedding failed; retrieving on BM25 alone", exc_info=True)
+            query_vector = None
+        if query_vector is not None:
+            dense_hits = dense.top_k(index.matrix, query_vector, dense_top_k)
+            rankings.append([row for row, _ in dense_hits])
+            leg_weights.append(dense_weight)
     if not dense_only:
         bm25_hits = index.bm25.top_k(question, bm25_top_k)
         rankings.append([row for row, _ in bm25_hits])

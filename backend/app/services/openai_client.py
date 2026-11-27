@@ -382,6 +382,45 @@ def _first_chapter_mention(text: str) -> str:
     return "the book"
 
 
+QUOTA_MESSAGE = (
+    "The demo's model credit has run out, so this part is paused. "
+    "Please try again later."
+)
+AUTH_MESSAGE = "The server's model API key was rejected. The owner needs to update it."
+REACH_MESSAGE = "Couldn't reach the model provider. Please try again in a moment."
+BUSY_MESSAGE = "The model provider is busy right now. Please try again in a moment."
+
+
+def describe_failure(exc: BaseException, fallback: str) -> str:
+    """A sentence a reader can act on, for an exception from a model call.
+
+    Provider errors carry their raw JSON body in ``str(exc)``; that is for the
+    log, not the screen. Anything that is not a provider error keeps its own
+    message — those are ours and already written for people.
+    """
+    try:
+        import openai
+    except Exception:  # pragma: no cover - the SDK is a hard dependency
+        return str(exc) or fallback
+    if isinstance(exc, openai.RateLimitError):
+        body = getattr(exc, "body", None) or {}
+        code = ""
+        if isinstance(body, dict):
+            inner = body.get("error", body)
+            if isinstance(inner, dict):
+                code = "{0} {1}".format(inner.get("code") or "", inner.get("type") or "")
+        if "quota" in code or "credit" in code or "quota" in str(exc).lower():
+            return QUOTA_MESSAGE
+        return BUSY_MESSAGE
+    if isinstance(exc, (openai.AuthenticationError, openai.PermissionDeniedError)):
+        return AUTH_MESSAGE
+    if isinstance(exc, (openai.APIConnectionError, openai.APITimeoutError)):
+        return REACH_MESSAGE
+    if isinstance(exc, openai.APIError):
+        return fallback
+    return str(exc) or fallback
+
+
 def build_client(settings: Settings) -> Optional[AIClient]:
     """Return a live client, or ``None`` when no API key is configured."""
     if not settings.openai_configured:

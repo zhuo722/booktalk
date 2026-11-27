@@ -42,7 +42,7 @@ from app.rag.citations import attribute_citations, citation_chunks
 from app.rag.prompts import ANSWER_SYSTEM, ANSWER_USER_TEMPLATE
 from app.rag.retriever import Retrieval, retrieve
 from app.rag.rewrite import rewrite_question
-from app.services.openai_client import AIClient
+from app.services.openai_client import AIClient, describe_failure
 from app.sessions import SessionStore
 from app.speech.pcm import AUDIO_FORMAT, SAMPLE_RATE
 from app.speech.sentences import SentenceSplitter
@@ -230,7 +230,7 @@ def _run(
         yield SSEEvent("done", {"answer": answer, "timings": timings})
     except Exception as exc:  # noqa: BLE001 - reported to the client, then closed
         logger.exception("answer stream failed for book %s", turn.book_id)
-        yield SSEEvent("error", {"message": str(exc) or GENERIC_ERROR})
+        yield SSEEvent("error", {"message": describe_failure(exc, GENERIC_ERROR)})
     finally:
         tts_pool.shutdown(wait=False, cancel_futures=True)
         aux_pool.shutdown(wait=False, cancel_futures=True)
@@ -288,6 +288,11 @@ class _SpeechQueue:
         self._submitted = 0
         self._next_seq = 0
         self._waited = 0.0
+        # Said once per turn: the server cannot voice this answer, so the
+        # client should (SSE ``voice``). Losing one sentence to a blip and
+        # losing the provider look the same from here; either way the client
+        # is better off reading the rest aloud itself.
+        self._voice_lost = False
 
     def offer(self, sentence: str) -> None:
         """Queue one sentence for synthesis (it may not start immediately)."""
@@ -319,6 +324,11 @@ class _SpeechQueue:
             seq = self._next_seq
             self._next_seq += 1
             released += 1
+            if audio is TTS_FAILED:
+                audio = None
+                if not self._voice_lost:
+                    self._voice_lost = True
+                    events.append(SSEEvent("voice", {"server": False}))
             if audio:
                 self._pacer.emitted(audio)
                 if not self._timings["first_audio_ms"]:
@@ -392,6 +402,11 @@ class _SpeechQueue:
         return not self._turn.cancelled
 
 
+#: What ``_speak`` returns when synthesis raised, as opposed to ``None`` for a
+#: sentence that was deliberately not spoken (empty, or the turn cancelled).
+TTS_FAILED = b"\x00tts-failed"
+
+
 def _speak(ai: AIClient, sentence: str, turn: TurnState) -> Optional[bytes]:
     """Synthesize one sentence; ``None`` when it is not worth speaking.
 
@@ -407,7 +422,7 @@ def _speak(ai: AIClient, sentence: str, turn: TurnState) -> Optional[bytes]:
         return ai.tts(text)
     except Exception:  # noqa: BLE001 - the answer text is unaffected
         logger.warning("TTS failed for one sentence", exc_info=True)
-        return None
+        return TTS_FAILED
 
 
 # ---------------------------------------------------------------- citations
