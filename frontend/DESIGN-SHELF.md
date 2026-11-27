@@ -1,5 +1,28 @@
 # BookTalk design brief — the Shelf page (landing / book chooser)
 
+> **Revision 2 (2026-11) — what the shipped shelf left behind.** Everything below is the
+> first brief, kept as the record of what was planned. press.stripe.com has since been
+> redesigned around full 3D books, and the shelf was rebuilt after it. Superseded:
+> *The book object* (flat slabs at rotateX 46°), *the left tick rail*, *the 229px of quiet*,
+> the pastel cloth palette, and *Scroll: "no reveal animations"*. The current shape:
+>
+> - **Covers.** Every book wears a jacket (`src/components/cover.ts`): one of twelve
+>   bindings walked by shelf position (cloth, foil, ink — both type colours ≥4.5:1, held by
+>   `cover.test.ts`) and one of seven generated geometric motifs (contours, rays, waves,
+>   halftone, Truchet arcs, orbit, strata), seeded by the title. Title and author come from
+>   the API (`author` is read from the PDF's metadata). Chinese titles set in Noto Serif SC,
+>   vertical and upright on the spine.
+> - **The object** (`BookCover.tsx`): a closed hardback in six CSS 3D faces — front board
+>   hinged on the spine, back board, spine, three faces of page block — plus decorated
+>   endpapers and a flat ground shadow. The reader's cover is the same `CoverArt`.
+> - **The page**: a sticky row of large serif titles that glides with the scroll; one scene
+>   per book (the cloth washed out, the motif drawn large and faint around the book); a
+>   sticky bar naming the book in front with an "Open and ask" action.
+> - **Motion — the authored moment.** Scroll drives each book's pose (spine-out at the
+>   edges, cover turned to the reader in the middle); the pointer adds a lean; opening
+>   swings the front board back on its spine before the reader takes over. All of it is
+>   off under `prefers-reduced-motion`.
+
 A new **first screen** that sits in front of the existing conversation screen: the user
 lands on a shelf of their books, picks one, and only then enters the conversation. Its
 skeleton copies press.stripe.com; its palette is the light "Studio Light" system from

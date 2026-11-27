@@ -80,7 +80,8 @@
   --err-bg: #fbe9e4;
 
   /* --- Type -------------------------------------------------------- */
-  --font-serif: "Literata Variable", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Literata Variable", "Noto Serif SC", "Iowan Old Style", Georgia,
+    "Songti SC", serif;
   --font-sans: "Instrument Sans Variable", "Helvetica Neue", "Segoe UI",
     sans-serif;
   --font-mono: "Spline Sans Mono Variable", ui-monospace, "SF Mono", Menlo,
@@ -140,21 +141,8 @@
     0 5px 10px rgba(23, 26, 32, 0.12), 0 28px 46px rgba(23, 26, 32, 0.2);
 
   /* --- The shelf (landing screen) ---------------------------------- */
-  /* One book per row, no gaps: the stack reads as a pile seen from just
-     above. Every value below is overridden once, at 900px, where the tick
-     rail leaves and the pose flattens so the type stays legible. */
-  --shelf-pad: 64px; /* the header's side margin        */
-  --shelf-quiet: 14.25rem; /* empty ground under the header   */
-  --shelf-row: 168px; /* row pitch                        */
-  /* The volume fills ~2/3 of its row, as on the reference shelf: a tight
-     procession of thick objects, not spaced-out slabs. Projected height is
-     h × cos(tilt), so 148px reads as ~103px of book against 65px of ground. */
-  --shelf-volume-w: 720px;
-  --shelf-volume-h: 148px;
-  --shelf-lean: 0deg; /* the book lies square; only its pages step away */
+  --shelf-pad: 64px; /* the header's side margin, shared with the reader */
   --page-cream: #fbf8f1; /* cut paper, never a tint of the cloth */
-  --shelf-tilt: 46deg;
-  --shelf-rail-w: 34px;
 
   /* --- Inert position marks ---------------------------------------- */
   /* A mark that only reports where you are, but is still a control: the

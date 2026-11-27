@@ -5,7 +5,7 @@ import type {
   TocChapter,
   TocResponse,
 } from "../lib/types";
-import { clothStyle } from "./cloth";
+import { CoverArt, jacketStyle, useJacket } from "./BookCover";
 import { IconArrowLeft, IconArrowRight } from "./Icons";
 
 interface BookPanelProps {
@@ -49,6 +49,7 @@ export function BookPanel({
   const coverRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const [landed, setLanded] = useState(from === null);
+  const jacket = useJacket(book.title, index);
   const [localIndex, setLocalIndex] = useState(0);
   // A citation names a chapter; find where that chapter sits in the list.
   const requested =
@@ -153,14 +154,14 @@ export function BookPanel({
         <div
           className={landed ? "tome tome--open" : "tome"}
           ref={tomeRef}
-          style={clothStyle(index)}
+          style={jacketStyle(jacket)}
         >
           {/* The cover carries the title across. Without it the book arrived
               blank and the type vanished at the hand-off, which read as a
               cut rather than a move. */}
           <div className="tome__block" ref={coverRef} aria-hidden="true">
             <span className="tome__cover">
-              <span className="tome__cover-title">{book.title}</span>
+              <CoverArt title={book.title} author={book.author} jacket={jacket} />
             </span>
             <span className="tome__pages" />
           </div>

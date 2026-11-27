@@ -20,6 +20,7 @@ import {
   IconStop,
 } from "./Icons";
 import { SourceCard, sourceLabel } from "./SourceCard";
+import { suggestionsFor } from "../lib/suggestions";
 import { Tip } from "./Tip";
 import { Visualizer } from "./Visualizer";
 
@@ -29,12 +30,6 @@ const STAGE_COPY: Record<ChatStage, string> = {
   generating: "Composing from passages",
   speaking: "Speaking",
 };
-
-const SUGGESTIONS = [
-  "What is Chapter 1 about?",
-  "Summarize the whole book in a few sentences.",
-  "What kind of reader is this book for?",
-];
 
 /* ---- pieces ------------------------------------------------------- */
 
@@ -400,6 +395,8 @@ interface ConversationProps {
   thread: Exchange[];
   book: BookSummary;
   chapterCount: number | null;
+  /** Chapter titles in order, for suggestions that name a real chapter. */
+  chapterTitles: string[];
   speakingExchangeId: string | null;
   audioQueue: AudioQueue;
   onAsk: (question: string) => void;
@@ -414,6 +411,7 @@ export function Conversation({
   thread,
   book,
   chapterCount,
+  chapterTitles,
   speakingExchangeId,
   audioQueue,
   onAsk,
@@ -441,7 +439,7 @@ export function Conversation({
             page citations.
           </p>
           <div className="starter__list">
-            {SUGGESTIONS.map((q) => (
+            {suggestionsFor(book.title, chapterTitles).map((q) => (
               <button
                 key={q}
                 type="button"

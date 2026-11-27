@@ -86,8 +86,8 @@ npm run dev                   # http://localhost:5173, proxies /api to :8000
 **测试与评测**
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 369 offline tests, no network
-cd frontend && npm run test && npm run build    # 11 vitest units, zero-error tsc
+cd backend && .venv/bin/python -m pytest        # 383 offline tests, no network
+cd frontend && npm run test && npm run build    # 20 vitest units, zero-error tsc
 
 cd backend
 .venv/bin/python eval/make_fixture_book.py      # regenerate the fixture + golden set
@@ -314,7 +314,7 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
 |---|---|
 | [SPEC.zh-CN.md](SPEC.zh-CN.md) | 有约束力的技术契约，写在任何代码之前。§14 是基于调研的 v2 修订。 |
 | [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md) | 流水线的细节：入库阶梯、分块、检索、引用、语音、存储。 |
-| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 369 个离线测试覆盖了什么（326 个单元 + 43 个集成，另加 11 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
+| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 383 个离线测试覆盖了什么（340 个单元 + 43 个集成，另加 20 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
 | [docs/AI_WORKFLOW.zh-CN.md](docs/AI_WORKFLOW.zh-CN.md) | 这个项目是怎么用 AI agent 做出来的 —— 过程记录，包括哪里出过问题。 |
 | [docs/RESEARCH.zh-CN.md](docs/RESEARCH.zh-CN.md) | 开源调研的那一轮：采用了什么、从哪里来、放弃了什么。 |
 | [backend/eval/README.zh-CN.md](backend/eval/README.zh-CN.md) | 测试用书、问题集、各个分组和指标。 |

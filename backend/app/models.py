@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 class HealthResponse(BaseModel):
     ok: bool = True
     openai_configured: bool
+    #: The upload limit the UI should quote (the demo runs lower than 200).
+    max_upload_mb: int = 200
 
 
 class UploadResponse(BaseModel):
@@ -23,6 +25,8 @@ class UploadResponse(BaseModel):
 class BookSummary(BaseModel):
     book_id: str
     title: str
+    #: From the PDF's own metadata; None when it names nobody (or a tool).
+    author: Optional[str] = None
     pages: Optional[int] = None
     status: str
     progress: float = 0.0

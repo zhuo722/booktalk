@@ -1,25 +1,22 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { DragEvent } from "react";
+import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { BookSummary } from "../lib/types";
 import { isIngesting } from "../hooks/useLibrary";
-import { STAGE_LABELS, clothStyle } from "./cloth";
+import { STAGE_LABELS } from "./stages";
+import { Book3D, Motif, jacketStyle, useJacket } from "./BookCover";
 import { IconCheck, IconClose, IconPlus, IconTrash } from "./Icons";
 import { Tip } from "./Tip";
 
 /**
- * One row of the shelf: a book rendered as a volume lying flat, seen from
- * slightly above. The pose is pure CSS 3D — the row carries the perspective,
- * the volume carries the rotateX, and the object is built from a top face
- * (the cloth, the type, the mark), a front page-edge standing at 90° to it,
- * and the ground shadow the face casts into the table plane.
- *
- * BookSummary has no author field, so the slot the reference gives to the
- * author carries the book's own measurements in the same words the library
- * rail uses — "6 ch · 25 pp", "reading pages 12%", "not indexed" — set in
- * mono caps. Inventing an author would be the only alternative.
+ * One scene on the shelf: a wash of the book's own cloth with its motif drawn
+ * large and faint behind it, and the book standing in the middle as a closed
+ * hardback. The shelf drives its pose from the scroll position (spine-out
+ * when it arrives, turning to show its cover as it reaches the middle);
+ * the pointer adds a lean toward the hand; a click swings the front board
+ * open and hands the book to the reader.
  */
 
-function metaLine(book: BookSummary, chapterCount: number | null): string {
+export function metaLine(book: BookSummary, chapterCount: number | null): string {
   if (isIngesting(book.status)) {
     const label = STAGE_LABELS[book.status] ?? book.status;
     return `${label} ${Math.round(book.progress * 100)}%`;
@@ -30,9 +27,14 @@ function metaLine(book: BookSummary, chapterCount: number | null): string {
     : `${book.pages} pp`;
 }
 
+const OPEN_MS = 460;
+
+function reducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 interface ShelfBookProps {
   book: BookSummary;
-  /** Position on the shelf — the palette is walked in order, not hashed. */
   index: number;
   /** Where this book's cover was in the reader, when returning from it. */
   returnFrom: DOMRect | null;
@@ -40,11 +42,10 @@ interface ShelfBookProps {
   /** Put the shelf back where it was left, before this row is measured. */
   onBeforeMeasure: () => void;
   chapterCount: number | null;
-  /** Opens the book, handing over the volume's rect so the reader can fly
-   * it in from where it stood rather than cutting to a new screen. */
+  /** Opens the book, handing over the rect of its page block so the reader
+   * can fly it in from where it stood rather than cutting to a new screen. */
   onOpen: (from: DOMRect | null) => void;
   onRemove: () => void;
-  onPoint: (over: boolean) => void;
   rowRef: (el: HTMLLIElement | null) => void;
 }
 
@@ -57,65 +58,41 @@ export function ShelfBook({
   chapterCount,
   onOpen,
   onRemove,
-  onPoint,
   rowRef,
 }: ShelfBookProps) {
   const [confirming, setConfirming] = useState(false);
-  // Opening happens here, not on the next screen: the book turns square,
-  // its leaves spread, and only then does the reader take over the flight
-  // from wherever the volume has come to rest.
   const [opening, setOpening] = useState(false);
-  const volumeRef = useRef<HTMLSpanElement>(null);
+  const stageRef = useRef<HTMLSpanElement>(null);
+  const rowEl = useRef<HTMLLIElement | null>(null);
+  const jacket = useJacket(book.title, index);
 
-  // Coming back: the same object, the same morph, run the other way — from
-  // the upright cover in the reader to this row on the shelf.
+  // Coming back from the reader: the book flies from where its cover stood
+  // there into this scene, then the scroll pose takes over again.
   useLayoutEffect(() => {
-    const node = volumeRef.current;
+    const node = stageRef.current;
     if (!node || !returnFrom) return;
     const finish = () => onReturned();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reducedMotion()) {
       finish();
       return;
     }
-    // The shelf has to be scrolled to where the reader left it before this
-    // row can say where it is.
     onBeforeMeasure();
     node.getAnimations().forEach((a) => a.cancel());
-    // Measure the book flat. Its resting rect is the bounding box of a
-    // volume tilted 46°, which is 103px tall for a book that is 148px tall —
-    // ending the animation on that number left the book squashed. The
-    // transform comes off for one measurement and goes straight back.
-    const previous = node.style.transform;
-    node.style.transform = "none";
-    const flat = node.getBoundingClientRect();
-    node.style.transform = previous;
-    if (!flat.width || !flat.height) {
+    const to = node.getBoundingClientRect();
+    if (!to.width || !to.height) {
       finish();
       return;
     }
-    const dx =
-      returnFrom.left +
-      returnFrom.width / 2 -
-      (flat.left + returnFrom.width / 2);
-    const dy =
-      returnFrom.top +
-      returnFrom.height / 2 -
-      (flat.top + returnFrom.height / 2);
+    const sx = returnFrom.width / to.width;
+    const sy = returnFrom.height / to.height;
+    const dx = returnFrom.left + returnFrom.width / 2 - (to.left + to.width / 2);
+    const dy = returnFrom.top + returnFrom.height / 2 - (to.top + to.height / 2);
     const flight = node.animate(
       [
-        {
-          width: `${returnFrom.width}px`,
-          height: `${returnFrom.height}px`,
-          transform: `translate(${dx}px, ${dy}px) rotateX(0deg) rotateZ(0deg)`,
-        },
-        {
-          width: `${flat.width}px`,
-          height: `${flat.height}px`,
-          transform:
-            "translate(0px, 0px) rotateX(var(--shelf-tilt)) rotateZ(var(--shelf-lean))",
-        },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.6 },
+        { transform: "none", opacity: 1 },
       ],
-      { duration: 620, easing: "cubic-bezier(.4,0,.2,1)", fill: "backwards" },
+      { duration: 640, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
     );
     let done = false;
     const land = () => {
@@ -124,94 +101,98 @@ export function ShelfBook({
       finish();
     };
     flight.finished.then(land).catch(() => undefined);
-    const fallback = window.setTimeout(land, 820);
+    const fallback = window.setTimeout(land, 860);
     return () => window.clearTimeout(fallback);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [returnFrom]);
+
   const ingesting = isIngesting(book.status);
   const failed = book.status === "failed";
   const pct = Math.round(book.progress * 100);
   const meta = metaLine(book, chapterCount);
 
-  const className = [
-    "shelf-book",
-    opening && "shelf-book--opening",
-    ingesting && "shelf-book--working",
-    failed && "shelf-book--failed",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  // The lean toward the pointer: -1..1 on each axis, written straight to the
+  // row so the scroll pose and the lean compose in one transform.
+  const lean = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse" || !rowEl.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const tx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+    rowEl.current.style.setProperty("--tx", tx.toFixed(3));
+    rowEl.current.style.setProperty("--ty", ty.toFixed(3));
+  };
+  const unlean = () => {
+    rowEl.current?.style.setProperty("--tx", "0");
+    rowEl.current?.style.setProperty("--ty", "0");
+  };
+
+  const open = (button: HTMLButtonElement) => {
+    if (opening) return;
+    setOpening(true);
+    const handOver = () => {
+      const block = button.querySelector(".book3d__first-page");
+      onOpen(block ? block.getBoundingClientRect() : null);
+    };
+    if (reducedMotion()) handOver();
+    else window.setTimeout(handOver, OPEN_MS);
+  };
 
   return (
     <li
-      className="shelf-row"
-      ref={rowRef}
-      onPointerEnter={() => onPoint(true)}
-      onPointerLeave={() => onPoint(false)}
+      className={[
+        "shelf-row",
+        opening && "shelf-row--opening",
+        ingesting && "shelf-row--working",
+        failed && "shelf-row--failed",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={jacketStyle(jacket)}
+      ref={(el) => {
+        rowEl.current = el;
+        rowRef(el);
+      }}
     >
+      <div className="shelf-row__scene" aria-hidden="true">
+        <Motif jacket={jacket} className="shelf-row__art" />
+      </div>
+
       <button
         type="button"
-        className={className}
-        style={clothStyle(index)}
-        /* The visible strings, in the order a reader meets them, so the
-           accessible name contains the visible label (WCAG 2.5.3). */
-        aria-label={`Open ${book.title} · ${meta}`}
-        onClick={(e) => {
-          const volume = e.currentTarget.querySelector(".shelf-book__volume");
-          if (!volume || opening) return;
-          setOpening(true);
-          const spread = window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? 0
-            : 280;
-          // Hand over the rect the volume actually occupies at the end of the
-          // spread, so the flight starts from where the book is, not from
-          // where it was before it opened.
-          window.setTimeout(() => {
-            onOpen(volume.getBoundingClientRect());
-          }, spread);
-        }}
-        onFocus={() => onPoint(true)}
-        onBlur={() => onPoint(false)}
+        className="shelf-book"
+        aria-label={`Open ${book.title}${book.author ? ` · ${book.author}` : ""} · ${meta}`}
+        onClick={(e) => open(e.currentTarget)}
+        onPointerMove={lean}
+        onPointerLeave={unlean}
       >
-        <span className="shelf-book__volume" ref={volumeRef}>
-          {/* Three leaves that only exist while the book is opening: they
-              spread out of the block, and the reader picks the movement up
-              from there. */}
-          <span className="shelf-book__leaves" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className="shelf-book__face">
-            <span className="shelf-book__cloth" aria-hidden="true" />
-            <span className="shelf-book__title">{book.title}</span>
-            <span className="shelf-book__meta">{meta}</span>
-          </span>
-
-          {ingesting ? (
-            <span
-              className="shelf-book__edge"
-              role="progressbar"
-              aria-valuenow={pct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Indexing ${book.title}`}
-            >
-              <span
-                className="shelf-book__progress"
-                style={{ width: `${pct}%` }}
-              />
-            </span>
-          ) : (
-            <span className="shelf-book__edge" aria-hidden="true" />
-          )}
+        <span className="shelf-book__stage" ref={stageRef}>
+          <Book3D
+            title={book.title}
+            author={book.author}
+            jacket={jacket}
+            pages={book.pages}
+          />
         </span>
       </button>
 
-      {/* Removing is confirmed where it is asked: the bin turns red under
-          the pointer, and clicking it opens a tick and a cross beside it
-          rather than moving the decision somewhere else on the row. */}
+      <p className="shelf-row__caption" aria-hidden="true">
+        {book.author && <span>{book.author}</span>}
+        <span className="shelf-row__meta">{meta}</span>
+      </p>
+
+      {ingesting && (
+        <span
+          className="shelf-row__progress"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Indexing ${book.title}`}
+        >
+          <span style={{ width: `${pct}%` }} />
+        </span>
+      )}
+
       <div
         className={
           confirming ? "shelf-row__bin shelf-row__bin--open" : "shelf-row__bin"
@@ -255,21 +236,23 @@ export function ShelfBook({
       </div>
 
       {failed && (
-        <div className="shelf-row__foot">
-          <p className="shelf-row__error">
-            Indexing failed — remove and re-upload.
-          </p>
-        </div>
+        <p className="shelf-row__error">Indexing failed — remove and re-upload.</p>
       )}
     </li>
   );
 }
 
 /**
- * The last row of the stack: the same volume in the same pose, dashed and
- * empty, waiting for a book. It is both the click target and the drop target.
+ * The last scene: an empty slot the size of a book, waiting for one. It is
+ * both the click target and the drop target.
  */
-export function ShelfAddRow({ onUpload }: { onUpload: (file: File) => void }) {
+export function ShelfAddRow({
+  onUpload,
+  maxMb,
+}: {
+  onUpload: (file: File) => void;
+  maxMb: number;
+}) {
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -281,12 +264,10 @@ export function ShelfAddRow({ onUpload }: { onUpload: (file: File) => void }) {
   };
 
   return (
-    <li className="shelf-row">
+    <li className="shelf-row shelf-row--add">
       <button
         type="button"
-        className={
-          dragging ? "shelf-book shelf-book--add is-drag" : "shelf-book shelf-book--add"
-        }
+        className={dragging ? "shelf-add is-drag" : "shelf-add"}
         onClick={() => fileRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -295,20 +276,14 @@ export function ShelfAddRow({ onUpload }: { onUpload: (file: File) => void }) {
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
       >
-        <span className="shelf-book__volume">
-          <span className="shelf-book__face">
-            <span className="shelf-book__cloth" aria-hidden="true" />
-            <span className="shelf-book__add">
-              <span className="shelf-book__add-plus" aria-hidden="true">
-                <IconPlus size={15} />
-              </span>
-              <span className="shelf-book__add-label">Add a book</span>
-              <span className="shelf-book__add-hint">
-                drop a PDF or click · up to 200 MB
-              </span>
-            </span>
+        <span className="shelf-add__slot" aria-hidden="true">
+          <IconPlus size={20} />
+        </span>
+        <span className="shelf-add__words">
+          <span className="shelf-add__label">Add a book</span>
+          <span className="shelf-add__hint">
+            Drop a PDF here or click to choose · up to {maxMb} MB
           </span>
-          <span className="shelf-book__edge" aria-hidden="true" />
         </span>
       </button>
       <input
@@ -326,16 +301,18 @@ export function ShelfAddRow({ onUpload }: { onUpload: (file: File) => void }) {
   );
 }
 
-/** Two volumes with no colour and no type, held while the library loads. */
+/** Held while the library loads: a scene and a book with nothing on it. */
 export function ShelfGhostRow() {
   return (
-    <li className="shelf-row" aria-hidden="true">
-      <div className="shelf-book shelf-book--ghost">
-        <span className="shelf-book__volume">
-          <span className="shelf-book__face">
-            <span className="shelf-book__cloth" />
+    <li className="shelf-row shelf-row--ghost" aria-hidden="true">
+      <div className="shelf-row__scene" />
+      <div className="shelf-book">
+        <span className="shelf-book__stage">
+          <span className="book3d book3d--ghost">
+            <span className="book3d__body">
+              <span className="book3d__face book3d__front" />
+            </span>
           </span>
-          <span className="shelf-book__edge" />
         </span>
       </div>
     </li>

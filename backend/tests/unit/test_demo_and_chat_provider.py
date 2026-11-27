@@ -102,3 +102,24 @@ def test_demo_mode_rate_limits_uploads(settings: Settings, fake_ai):
         ]
 
     assert codes == [400, 400, 400, 429]
+
+
+def test_the_library_lists_the_author_a_pdf_names(tmp_path):
+    import fitz
+
+    from app.api.books import pdf_author
+
+    def pdf(name: str, author: str) -> Path:
+        path = tmp_path / name
+        doc = fitz.open()
+        doc.new_page()
+        doc.set_metadata({"author": author})
+        doc.save(str(path))
+        doc.close()
+        return path
+
+    assert pdf_author(pdf("a.pdf", "  Lewis   Carroll ")) == "Lewis Carroll"
+    assert pdf_author(pdf("b.pdf", "鲁迅")) == "鲁迅"
+    assert pdf_author(pdf("c.pdf", "Administrator")) is None
+    assert pdf_author(pdf("d.pdf", "")) is None
+    assert pdf_author(tmp_path / "missing.pdf") is None
