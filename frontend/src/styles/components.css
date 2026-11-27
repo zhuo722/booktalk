@@ -2142,6 +2142,10 @@
   gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* A long book's numbers run off the end: fade them out rather than
+     slicing the last one in half. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 
 .pager__strip::-webkit-scrollbar {

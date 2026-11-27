@@ -21,6 +21,7 @@ import {
 } from "./Icons";
 import { SourceCard, sourceLabel } from "./SourceCard";
 import { suggestionsFor } from "../lib/suggestions";
+import { languageOf } from "../lib/localVoice";
 import { Tip } from "./Tip";
 import { Visualizer } from "./Visualizer";
 
@@ -254,6 +255,7 @@ function ExchangeView({
     <article
       className={isLast ? "exchange exchange--last" : "exchange"}
       aria-label={`Question: ${exchange.question}`}
+      lang={languageOf(exchange.question + (exchange.answer ?? ""))}
     >
       <div className="exchange__head">
         {/* A long question is a long shape: the pill is right for one line
@@ -447,7 +449,9 @@ export function Conversation({
                 onClick={() => onAsk(q)}
               >
                 <span className="suggestion__edge" aria-hidden="true" />
-                <span className="suggestion__text">{q}</span>
+                <span className="suggestion__text" lang={languageOf(q)}>
+                  {q}
+                </span>
                 <IconArrowRight size={16} />
               </button>
             ))}

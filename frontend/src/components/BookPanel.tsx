@@ -6,6 +6,7 @@ import type {
   TocResponse,
 } from "../lib/types";
 import { CoverArt, jacketStyle, useJacket } from "./BookCover";
+import { languageOf } from "../lib/localVoice";
 import { IconArrowLeft, IconArrowRight } from "./Icons";
 
 interface BookPanelProps {
@@ -173,6 +174,7 @@ export function BookPanel({
             // so picking another one plays the lift again from the book
             // rather than cross-fading text in place.
             <article
+              lang={languageOf(`${chapter.title} ${body ?? ""}`)}
               className={showing ? "page page--cited" : "page"}
               key={showing ? showing.chunkId : `ch-${chapter.idx}`}
             >

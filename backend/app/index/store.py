@@ -431,6 +431,15 @@ class Store:
         for row in rows:
             idx = row["chapter_idx"]
             if idx in openings:
+                # Keep reading until the page is full: a Chinese chunk can be
+                # one short paragraph, which left most of the page blank.
+                if len(openings[idx]) < chars:
+                    more = _flatten(row["text"] or "")
+                    if more:
+                        head = openings[idx]
+                        # No space between two runs of Chinese.
+                        sep = "" if _is_cjk(head[-1:]) and _is_cjk(more[:1]) else " "
+                        openings[idx] = (head + sep + more)[:chars].rstrip()
                 continue
             text = _flatten(row["text"] or "")
             # A title page or a stray fragment is not the chapter's opening;
@@ -488,6 +497,13 @@ class Store:
             matrix=matrix,
             bm25=BM25Index([chunk.header for chunk in chunks]),
         )
+
+
+def _is_cjk(char: str) -> bool:
+    """True for a CJK ideograph or CJK punctuation."""
+    return bool(char) and (
+        "\u3000" <= char <= "\u303f" or "\u3400" <= char <= "\u9fff" or "\uff00" <= char <= "\uffef"
+    )
 
 
 def _chunk_from_row(row: sqlite3.Row, titles: Dict[int, str]) -> ChunkRecord:
