@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import tempfile
 import uuid
 from pathlib import Path
+from functools import lru_cache
 from typing import Dict, Optional, Tuple
 
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile, status
@@ -94,6 +96,9 @@ def list_books(request: Request) -> BookListResponse:
                 book_id=record.id,
                 title=record.title,
                 pages=record.pages,
+                author=pdf_author(
+                    get_settings(request).books_dir / "{0}.pdf".format(record.id)
+                ),
                 status=record.status,
                 progress=record.progress,
                 created_at=record.created_at,
@@ -154,6 +159,44 @@ def delete_book(request: Request, book_id: str) -> Response:
     if pdf_path.exists():
         pdf_path.unlink()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+#: Author strings that are the authoring tool's or the account's, not the book's.
+_JUNK_AUTHOR = re.compile(
+    r"^(administrator|admin|user|owner|unknown|author|microsoft.*|adobe.*|"
+    r"\W*|.*@.*|.*\.(com|org|net)|[a-z]\d*)$",
+    re.IGNORECASE,
+)
+AUTHOR_MAX_CHARS = 60
+
+
+def pdf_author(path: Path) -> Optional[str]:
+    """The author a PDF names in its metadata, or None when it names nobody.
+
+    Read from the stored file rather than the database so every book already
+    on disk has one without a migration; cached per file version, so listing
+    the library opens each PDF once.
+    """
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return _cached_author(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=512)
+def _cached_author(path: str, _mtime_ns: int, _size: int) -> Optional[str]:
+    try:
+        import fitz
+
+        with fitz.open(path) as doc:
+            raw = (doc.metadata or {}).get("author") or ""
+    except Exception:  # noqa: BLE001 - a broken PDF simply has no author
+        return None
+    author = " ".join(raw.split())
+    if not author or len(author) > AUTHOR_MAX_CHARS or _JUNK_AUTHOR.match(author):
+        return None
+    return author
 
 
 def _spool_upload(file: UploadFile, settings: Settings) -> Tuple[Path, str]:

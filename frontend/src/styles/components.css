@@ -142,36 +142,7 @@
   box-shadow:
     var(--shadow-card),
     inset 0 1px 0 var(--glass-line);
-}/* ================================================================== */
-/*  The Shelf — the landing screen                                     */
-/*                                                                     */
-/*  A whisper-quiet corner header, a long silence, then one book per    */
-/*  row with no gap between rows: a slow vertical procession of         */
-/*  physical objects rather than a grid of cards. Each volume is CSS 3D */
-/*  — the row holds the perspective, the volume holds the rotateX, and  */
-/*  the object is a top face plus a front page-edge standing at 90° to  */
-/*  it. The ground shadow is cast by the face, so it is drawn inside    */
-/*  the tilted plane: the table the book is lying on.                   */
-/* ================================================================== */
-
-.shelf {
-  position: relative;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* The brand block sits at the same inset on both screens: --shelf-pad from
-   the edge, --sp-5 from the top. The reader's is a button home and the
-   shelf's is the page's own heading, so only the element differs. */
-.shelf__head {
-  flex-shrink: 0;
-  padding: var(--sp-5) var(--shelf-pad) 0;
-}
-
-/* Static on the shelf: it is the page's name, not a way back to it. */
+}/* Static on the shelf: it is the page's name, not a way back to it. */
 .brand--static {
   cursor: default;
   margin-left: calc(var(--sp-2) * -1);
@@ -179,411 +150,6 @@
 
 .brand--static:hover {
   background: none;
-}
-
-.shelf__stack {
-  flex-shrink: 0;
-  margin-top: var(--shelf-quiet);
-  padding-bottom: var(--sp-10);
-}
-
-/* Nothing on the shelf yet: the same upload panel the studio shows, held
-   in the middle of the same quiet. */
-.shelf__empty {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  padding: var(--sp-8) var(--sp-6) var(--sp-10);
-}
-
-/* Both carry the skip link's id, so both take focus programmatically. A ring
-   around a region that fills the screen says nothing; the first Tab after the
-   jump lands on a book, and that ring is unmistakable. */
-.shelf__stack:focus-visible,
-.shelf__empty:focus-visible {
-  outline: none;
-}
-
-/* ---- One row ------------------------------------------------------ */
-
-.shelf-row {
-  position: relative;
-}
-
-/* The whole row is the hit target; the volume is centred in it. The
-   16px inline padding is what narrows the volume to the viewport
-   minus 32px once the viewport is smaller than the volume. */
-.shelf-book {
-  position: relative; /* so the turned cover can outrank later rows */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: var(--shelf-row);
-  padding-inline: 16px;
-  perspective: 1400px;
-}
-
-.shelf-book__volume {
-  position: relative;
-  width: min(var(--shelf-volume-w), 100%);
-  height: var(--shelf-volume-h);
-  transform-style: preserve-3d;
-  /* Leaning right is what makes a row of books read as placed rather than
-     stacked; the lean alternates a little from the row's own index. */
-  transform: rotateX(var(--shelf-tilt)) rotateZ(var(--shelf-lean));
-  /* A 46° turn needs longer than a state tint. */
-  transition: transform var(--t-slow) var(--ease);
-}
-
-/* The top face. It carries the ground shadow — drawn inside the tilted
-   plane, because that plane is the table — and sets the cover: the title
-   over its measurements, both centred. They stack rather than sitting side
-   by side because a real title runs to 490px at this size and a spine
-   layout left it under 280px, cutting most titles in half. */
-.shelf-book__face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding-inline: 56px;
-  border-radius: 3px;
-  box-shadow: var(--shadow-ground);
-  transition: box-shadow var(--t) var(--ease);
-}
-
-/* The cloth is its own layer so an ingesting book can fade its colour
-   without taking the stage label down with it. */
-.shelf-book__cloth {
-  position: absolute;
-  inset: 0;
-  border-radius: 3px;
-  background: linear-gradient(
-    var(--cloth-angle, 135deg),
-    var(--cloth-a),
-    var(--cloth-b)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 rgba(23, 26, 32, 0.06);
-  transition:
-    opacity var(--t) var(--ease),
-    outline-color var(--t-fast) var(--ease);
-}
-
-/* The cloth is an absolutely positioned layer, so it would otherwise paint
-   over the in-flow type on the face; the type joins the positioned layer and
-   DOM order puts it back on top. */
-.shelf-book__meta,
-.shelf-book__title,
-.shelf-book__add {
-  position: relative;
-}
-
-.shelf-book__meta,
-.shelf-book__title {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-}
-
-.shelf-book__title {
-  font-family: var(--font-serif);
-  font-size: var(--text-20);
-  font-weight: 560;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.shelf-book__meta {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-13);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-  /* Tinted from the cloth's own hue, never neutral gray: --ink-soft falls
-     to 3.21:1 on the darker stop of the warm band, this holds ≥5.11:1
-     everywhere the hash can land. */
-  color: var(--cloth-tint);
-}
-
-/* The leaves under the cover, drawn as a few distinct sheets stepped down
-   — the way a stack of paper is drawn, and the way it reads at a glance.
-   Striated bands were tried first: at this scale the lines turned into a
-   printed shadow. Straight down and nowhere else: the fore-edge on the right
-   was a second guess about the viewing angle, and two guesses never agreed.
-
-   Each sheet is one box-shadow pair: a filled cream rectangle and the
-   hairline that separates it from the one above. */
-.shelf-book__edge {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 3px;
-  background: var(--page-cream);
-  box-shadow:
-    0 1px 0 0 rgba(23, 26, 32, 0.1),
-    0 6px 0 0 var(--page-cream),
-    0 7px 0 0 rgba(23, 26, 32, 0.1),
-    0 12px 0 0 var(--page-cream),
-    0 13px 0 0 rgba(23, 26, 32, 0.1),
-    0 17px 0 0 var(--page-cream),
-    0 18px 0 0 rgba(23, 26, 32, 0.09);
-  transition: opacity var(--t) var(--ease);
-}
-
-/* Turned to face the reader, a book shows its cover and nothing else — the
-   leaves are only visible while it lies at an angle. */
-.shelf-book:hover .shelf-book__edge,
-.shelf-book:focus-visible .shelf-book__edge,
-.shelf-book--opening .shelf-book__edge {
-  opacity: 0;
-}
-
-/* ---- Row states --------------------------------------------------- */
-
-/* Hover and focus turn the book to face the reader: the cover rotates up
-   from the shelf angle to flat-on, lifts, and its shadow deepens. The page
-   block goes edge-on and disappears, which is what happens when you turn a
-   book towards you. The turned cover is 148px against a 168px row, so it
-   never reaches its neighbours; z-index only settles who paints on top of
-   the shadow. */
-.shelf-book:not(.shelf-book--ghost):hover,
-.shelf-book:focus-visible {
-  z-index: 1;
-}
-
-.shelf-book:not(.shelf-book--ghost):hover .shelf-book__volume,
-.shelf-book:focus-visible .shelf-book__volume {
-  /* Face the reader, come forward, and take up more room doing it. */
-  transform: translateY(-10px) rotateX(0deg) rotateZ(0deg) scale(1.06);
-}
-
-.shelf-book:not(.shelf-book--ghost):hover .shelf-book__face,
-.shelf-book:focus-visible .shelf-book__face {
-  box-shadow: var(--shadow-ground-lift);
-}
-
-.shelf-book:not(.shelf-book--ghost):active .shelf-book__volume {
-  transform: translateY(-4px) rotateX(0deg) rotateZ(0deg) scale(1.02);
-}
-
-.shelf-book:not(.shelf-book--ghost):active .shelf-book__face {
-  box-shadow: var(--shadow-ground);
-}
-
-/* The ring belongs on the object, not on the row: it is drawn inside the
-   tilted plane, so it reads as a ring lying on the cover. */
-.shelf-book:focus-visible {
-  outline: none;
-}
-
-.shelf-book:focus-visible .shelf-book__cloth {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-/* Still being indexed: the cloth recedes, the page block fills with blue
-   from the left, and the stage label takes the measurements' slot. */
-.shelf-book--working .shelf-book__cloth {
-  opacity: 0.6;
-}
-
-/* While a book is being indexed, its leaves fill with the progress. */
-.shelf-book__progress {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--blue);
-  transition: width 600ms linear;
-}
-
-.shelf-book--failed .shelf-book__cloth {
-  opacity: 0.5;
-}
-
-/* ---- Row margin: remove, confirm, failure ------------------------- */
-
-/* Just outside the volume's right edge rather than out at the viewport's:
-   the control belongs to the book it removes, and on a 1366px row the
-   far margin is 300px of empty ground away from it. */
-.shelf-row__delete {
-  position: absolute;
-  top: 50%;
-  right: max(16px, calc(50% - var(--shelf-volume-w) / 2 - 3.5rem));
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: opacity var(--t-fast) var(--ease);
-}
-
-.shelf-row:hover .shelf-row__delete,
-.shelf-row:focus-within .shelf-row__delete {
-  opacity: 1;
-}
-
-/* Under the volume, in the empty band the pose leaves between two books. */
-.shelf-row__foot {
-  position: absolute;
-  left: 50%;
-  bottom: var(--sp-2);
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2);
-  width: max-content;
-  max-width: calc(100% - 32px);
-}
-
-.shelf-row__error {
-  font-size: var(--text-13);
-  color: var(--err);
-}/* ---- The last row: add a book ------------------------------------- */
-
-.shelf-book--add .shelf-book__cloth {
-  background: var(--card);
-  border-radius: 4px;
-  box-shadow: none;
-  border: 1.5px dashed var(--line-strong);
-  transition:
-    border-color var(--t) var(--ease),
-    background-color var(--t) var(--ease);
-}
-
-.shelf-book--add .shelf-book__edge {
-  background: var(--card);
-  box-shadow: inset 0 1px 0 rgba(23, 26, 32, 0.08);
-}
-
-.shelf-book__add {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--sp-3);
-  text-align: left;
-}
-
-.shelf-book__add-plus {
-  grid-row: span 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-pill);
-  background: var(--blue-soft);
-  color: var(--blue-deep);
-  transition:
-    background-color var(--t) var(--ease),
-    color var(--t) var(--ease);
-}
-
-.shelf-book__add-label {
-  font-family: var(--font-serif);
-  font-size: var(--text-17);
-  font-weight: 560;
-  color: var(--ink);
-}
-
-.shelf-book__add-hint {
-  font-family: var(--font-mono);
-  font-size: var(--text-12);
-  color: var(--ink-soft);
-}
-
-.shelf-book--add:hover .shelf-book__cloth,
-.shelf-book--add.is-drag .shelf-book__cloth {
-  border-color: var(--blue);
-  background: rgba(61, 99, 242, 0.04);
-}
-
-.shelf-book--add.is-drag .shelf-book__cloth {
-  border-style: solid;
-}
-
-.shelf-book--add:hover .shelf-book__add-plus,
-.shelf-book--add.is-drag .shelf-book__add-plus {
-  background: var(--blue);
-  color: #fff;
-}
-
-/* ---- Loading: the shape of a book, with nothing in it ------------- */
-
-.shelf-book--ghost {
-  cursor: default;
-}
-
-.shelf-book--ghost .shelf-book__cloth {
-  background: linear-gradient(
-    100deg,
-    #dfe3ec 40%,
-    #eff1f6 50%,
-    #dfe3ec 60%
-  );
-  background-size: 300% 100%;
-  box-shadow: inset 0 0 0 1px rgba(23, 26, 32, 0.05);
-  animation: shimmer 1.4s linear infinite;
-}
-
-.shelf-book--ghost .shelf-book__edge {
-  background: #f0f2f7;
-}
-
-.shelf-book--ghost .shelf-book__face {
-  box-shadow: 0 3px 7px rgba(23, 26, 32, 0.05);
-}
-
-/* ---- The fixed tick rail ------------------------------------------ */
-
-.shelf-rail {
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: var(--z-chrome);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: var(--shelf-rail-w);
-  max-height: 78vh;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.shelf-rail::-webkit-scrollbar {
-  width: 0;
-}
-
-.shelf-rail__tick {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--shelf-rail-w);
-  height: 18px;
-}
-
-.shelf-rail__tick::before {
-  content: "";
-  display: block;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--mark-inert);
-  transition:
-    width var(--t) var(--ease),
-    background-color var(--t) var(--ease);
-}
-
-.shelf-rail__tick:hover::before,
-.shelf-rail__tick[aria-current="true"]::before {
-  width: 20px;
-  background: var(--blue);
 }
 
 /* ---- Bottom-left: what this is ------------------------------------ */
@@ -2067,39 +1633,10 @@
 
 }
 
-/* The cover's type is genuinely foreshortened, so it needs the width back
-   as the volume narrows: the mark's margin tightens and the title steps
-   down one size rather than truncating to nothing. */
-@media (max-width: 760px) {
-  .shelf-book__face {
-    padding-inline: 44px;
-  }
+@media (max-width: 900px) {
 
-  .shelf-book__title {
-    font-size: var(--text-17);
-  }
-
-  }
-
-@media (max-width: 900px) {/* The rail leaves, the pose flattens toward the reader, and the row grows
-     to keep the remove control clear of the wider volume. */
-  .shelf-rail {
-    display: none;
-  }
-
-  .shelf,
   .reader {
     --shelf-pad: var(--sp-6);
-  }
-
-  .shelf {
-    --shelf-quiet: 6rem;
-    --shelf-tilt: 30deg;
-    --shelf-row: 184px;
-  }
-
-  .shelf {
-    --shelf-volume-w: min(720px, 100%);
   }
 
   .studio {
@@ -2146,18 +1683,8 @@
     --dock-base: 8.75rem;
   }
 
-  .shelf,
   .reader {
     --shelf-pad: var(--sp-5);
-  }
-
-  .shelf {
-    --shelf-quiet: 4.5rem;
-    --shelf-volume-h: 124px;
-  }
-
-  .shelf__empty {
-    padding-inline: var(--sp-4);
   }
 
   .studio:has(.notice--floating) {
@@ -2197,16 +1724,10 @@
 
 /* Coarse pointers never hover; keep affordances visible. */
 @media (hover: none) {
-  .book-row__delete,
-  .shelf-row__delete {
-    opacity: 1;
-  }
-
   .suggestion svg {
     opacity: 1;
     transform: none;
   }
-
 }
 
 /* Low-confidence banner (SPEC §14.6): shown when the retrieval signal is weak.
@@ -2221,62 +1742,6 @@
   color: var(--err);
   font-size: var(--text-13);
   line-height: var(--leading-ui);
-}
-
-/* ---- Removing a book: asked and answered in one place -------------- */
-
-.shelf-row__bin {
-  position: absolute;
-  z-index: 2; /* above the hovered volume, which rises to 1 */
-  top: 50%;
-  /* Anchored by its LEFT edge, clear of the volume at the widest it ever
-     gets — 1.08 × 720px while it is opening, so half of it is 0.54 × the
-     token — plus a 24px gap. Anchoring left is what lets the confirmation
-     open rightward into empty ground instead of back over the book. */
-  left: calc(50% + var(--shelf-volume-w) * 0.54 + 3.5rem);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-1);
-  transform: translateY(-50%);
-  border-radius: var(--radius-pill);
-  opacity: 0;
-  transition:
-    opacity var(--t) var(--ease),
-    background-color var(--t) var(--ease),
-    box-shadow var(--t) var(--ease);
-}
-
-.shelf-row:hover .shelf-row__bin,
-.shelf-row:focus-within .shelf-row__bin,
-.shelf-row__bin--open {
-  opacity: 1;
-}
-
-/* Open, the control becomes a small white tray holding the question and its
-   two answers, so the decision never leaves the row it belongs to. */
-.shelf-row__bin--open {
-  background: var(--card);
-  box-shadow: var(--shadow-lift);
-  padding-inline: var(--sp-3);
-}
-
-.shelf-row__ask {
-  font-family: var(--font-mono);
-  font-size: var(--text-12);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-/* The bin says what it does before it is pressed: a red ring under the
-   pointer, red glyph, and the destructive answer wears the same red. */
-.shelf-row__delete:hover:not(:disabled),
-.shelf-row__delete:focus-visible {
-  color: var(--err);
-  background: var(--err-bg);
-  box-shadow: inset 0 0 0 1.5px var(--err);
 }
 
 .icon-btn--danger {
@@ -2363,17 +1828,11 @@
    are already positioned — fixed, both of them — and only need the layer;
    giving them `position: relative` here took the rail off the left edge and
    dropped it into the scroll flow, where it disappeared. */
-.shelf__head,
-.shelf__stack,
 .reader__head,
 .reader__book,
 .reader__talk {
   position: relative;
   z-index: 1;
-}
-
-.shelf-rail {
-  z-index: var(--z-chrome);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2540,39 +1999,22 @@
 .tome__cover {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-6) var(--sp-5);
-  border-radius: 3px 8px 8px 3px;
-  background: linear-gradient(
-    var(--cloth-angle, 135deg),
-    var(--cloth-a),
-    var(--cloth-b)
-  );
+  display: block;
+  overflow: hidden;
+  border-radius: 2px 6px 6px 2px;
   box-shadow:
     inset 0 0 0 1px rgba(23, 26, 32, 0.08),
-    inset 8px 0 0 rgba(23, 26, 32, 0.07),
-    0 16px 34px rgba(23, 26, 32, 0.16);
+    0 16px 34px rgba(23, 26, 32, 0.18);
 }
 
-/* The title, as it was on the shelf: same face, same tint, so it is the
-   same object arriving rather than a new one appearing. */
-.tome__cover-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-17);
-  font-weight: 560;
-  line-height: 1.3;
-  text-align: center;
-  letter-spacing: var(--track-display);
-  color: var(--cloth-tint);
+/* The cover's type crossed with it from the shelf. Once the page is out,
+   only the board's left half still shows and the title would be cut in
+   two there — the header carries it from then on. */
+.tome__cover .cover__type {
   transition: opacity 320ms var(--ease);
 }
 
-/* Its job was to cross with the cover. Once the page is out, only a sliver
-   of the cover still shows and the title would be cut in half there — the
-   header carries it from then on. */
-.tome--open .tome__cover-title {
+.tome--open .tome__cover .cover__type {
   opacity: 0;
 }
 
@@ -2798,138 +2240,7 @@
   }
 }
 
-/* Below 1200px the row is not wide enough to hold a 720px book and a
-   control beside it, so the control moves into the band above the volume. */
-@media (max-width: 1200px) {
-  .shelf-row__bin {
-    top: 10px;
-    left: auto;
-    right: var(--sp-5);
-    transform: none;
-  }
-}
-
-/* ---- Opening a book, on the shelf --------------------------------- */
-
-/* The click plays here and the flight continues it: the volume turns square
-   to the reader and rises, three leaves spread out of the block, and the
-   reader's own FLIP starts from the rect the volume ends this movement in.
-   280ms, which is the delay the shelf holds before handing over. */
-.shelf-book--opening .shelf-book__volume {
-  transform: translateY(-16px) rotateX(0deg) rotateZ(0deg) scale(1.08);
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.shelf-book--opening .shelf-book__face {
-  box-shadow: var(--shadow-ground-lift);
-}
-
-.shelf-book__leaves {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.shelf-book__leaves span {
-  position: absolute;
-  inset: 6% 8% 6% 10%;
-  border-radius: 2px 6px 6px 2px;
-  background: var(--page-cream);
-  box-shadow: 0 1px 3px rgba(23, 26, 32, 0.18);
-  opacity: 0;
-  transform-origin: left center;
-}
-
-.shelf-book--opening .shelf-book__leaves span {
-  animation: leaf-spread 150ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.shelf-book--opening .shelf-book__leaves span:nth-child(2) {
-  animation-delay: 40ms;
-}
-
-.shelf-book--opening .shelf-book__leaves span:nth-child(3) {
-  animation-delay: 80ms;
-}
-
-@keyframes leaf-spread {
-  0% {
-    opacity: 0;
-    transform: rotate(0deg) translateX(0);
-  }
-  40% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.9;
-    transform: rotate(-7deg) translateX(3%);
-  }
-}
-
-/* The leaves are theatre for the opening move; they never sit under the
-   cover the rest of the time. */
-.shelf-book:not(.shelf-book--opening) .shelf-book__leaves span {
-  animation: none;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shelf-book--opening .shelf-book__leaves span {
-    animation: none;
-  }
-}
-
-
-.shelf__head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-
 /* ---- One object crosses; the two screens move around it ------------ */
-
-/* Leaving the shelf: the other books go down and out of the way, and the
-   chrome leaves in the direction it lives in — the rail to the left, the
-   header up, the help button down. They move rather than dissolve, and they
-   move while the cover is flying, not before it. */
-/* The others leave in order, nearest first, so the shelf empties like a
-   hand sweeping across it rather than every book blinking out at once. */
-.shelf:has(.shelf-book--opening) .shelf-row:not(:has(.shelf-book--opening)) {
-  opacity: 0;
-  transform: translateY(64px);
-  transition:
-    opacity 200ms var(--ease),
-    transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
-
-.shelf:has(.shelf-book--opening) .shelf-row:nth-child(2n) {
-  transition-delay: 30ms;
-}
-
-.shelf:has(.shelf-book--opening) .shelf-row:nth-child(3n) {
-  transition-delay: 55ms;
-}
-
-.shelf:has(.shelf-book--opening) .shelf-rail {
-  opacity: 0;
-  transform: translate(-24px, -50%);
-  transition:
-    opacity 180ms var(--ease),
-    transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
-
-.shelf:has(.shelf-book--opening) .shelf-help,
-.shelf:has(.shelf-book--opening) .shelf-row__bin {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 160ms var(--ease),
-    transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
 
 /* Arriving in the reader: the conversation comes in from the right while
    the cover is still crossing, and the two control rows rise into place.
@@ -2975,14 +2286,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf:has(.shelf-book--opening) .shelf-row:not(:has(.shelf-book--opening)),
-  .shelf:has(.shelf-book--opening) .shelf__head,
-  .shelf:has(.shelf-book--opening) .shelf-rail,
-  .shelf:has(.shelf-book--opening) .shelf-help,
-  .shelf:has(.shelf-book--opening) .shelf-row__bin {
-    transform: none;
-  }
-
   .reader--arriving .reader__talk,
   .reader--arriving .reader__now,
   .reader--arriving .pager {
@@ -2991,49 +2294,6 @@
 }
 
 /* ---- Coming back to the shelf -------------------------------------- */
-
-/* The reverse of leaving: the returning book carries the movement, and the
-   rest of the shelf arrives around it from the direction it left in. */
-.shelf--returning .shelf-row {
-  animation: shelf-row-return 380ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes shelf-row-return {
-  from {
-    opacity: 0;
-    transform: translateY(56px);
-  }
-}
-
-.shelf--returning .shelf-rail {
-  animation: shelf-rail-return 380ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.shelf--returning .shelf-help {
-  animation: shelf-help-return 360ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes shelf-rail-return {
-  from {
-    opacity: 0;
-    transform: translate(-24px, -50%);
-  }
-}
-
-@keyframes shelf-help-return {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shelf--returning .shelf-row,
-  .shelf--returning .shelf-rail,
-  .shelf--returning .shelf-help {
-    animation: none;
-  }
-}
 
 /* Leaving the reader: it is lifted out of the layout and left over the
    shelf, so its panels can go out at the same moment the book is morphing

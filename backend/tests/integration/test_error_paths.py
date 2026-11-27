@@ -229,7 +229,7 @@ def test_without_a_key_the_model_endpoints_report_503(client_without_key):
         "/api/asr", files={"audio": ("clip.webm", b"bytes", "audio/webm")}
     )
 
-    assert health == {"ok": True, "openai_configured": False}
+    assert health == {"ok": True, "openai_configured": False, "max_upload_mb": 2}
     assert chat_response.status_code == 503
     assert asr_response.status_code == 503
     for response in (chat_response, asr_response):

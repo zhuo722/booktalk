@@ -4,6 +4,8 @@ import { IconUpload } from "./Icons";
 
 interface HeroProps {
   onUpload: (file: File) => void;
+  /** The server's upload limit, quoted in the hint. */
+  maxMb?: number;
 }
 
 /**
@@ -12,7 +14,7 @@ interface HeroProps {
  * there is nothing on the shelf yet, and the studio wraps it in its scroll
  * region. One component, so the two screens cannot drift apart.
  */
-export function HeroPanel({ onUpload }: HeroProps) {
+export function HeroPanel({ onUpload, maxMb = 200 }: HeroProps) {
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -57,7 +59,7 @@ export function HeroPanel({ onUpload }: HeroProps) {
             Choose a PDF
           </button>
           <p className="dropzone__hint">
-            or drop one anywhere on this panel · up to 200 MB
+            or drop one anywhere on this panel · up to {maxMb} MB
           </p>
         </div>
       </div>
@@ -78,10 +80,10 @@ export function HeroPanel({ onUpload }: HeroProps) {
 }
 
 /** The studio's empty-library screen: the shared panel in the scroll region. */
-export function Hero({ onUpload }: HeroProps) {
+export function Hero({ onUpload, maxMb }: HeroProps) {
   return (
     <div className="studio__body studio__body--center">
-      <HeroPanel onUpload={onUpload} />
+      <HeroPanel onUpload={onUpload} maxMb={maxMb} />
     </div>
   );
 }

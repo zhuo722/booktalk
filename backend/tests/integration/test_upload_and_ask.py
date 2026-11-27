@@ -52,7 +52,7 @@ QUESTION = "Who kept the lantern at Kestrel Cove?"
 def test_health_reports_that_the_app_runs_without_a_key(client):
     body = client.get("/api/health").json()
 
-    assert body == {"ok": True, "openai_configured": False}
+    assert body == {"ok": True, "openai_configured": False, "max_upload_mb": 2}
 
 
 def test_ingestion_walks_the_stages_and_ends_ready(settings, book_pdf):

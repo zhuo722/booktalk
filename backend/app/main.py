@@ -69,7 +69,11 @@ def create_app(
     @app.get("/api/health", response_model=HealthResponse, tags=["meta"])
     def health() -> HealthResponse:
         """Liveness plus whether model calls are possible at all."""
-        return HealthResponse(ok=True, openai_configured=settings.openai_configured)
+        return HealthResponse(
+            ok=True,
+            openai_configured=settings.openai_configured,
+            max_upload_mb=settings.max_upload_mb,
+        )
 
     app.include_router(books.router)
     app.include_router(asr.router)

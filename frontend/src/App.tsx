@@ -23,6 +23,7 @@ type View = "shelf" | "chat";
 export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [keyMissing, setKeyMissing] = useState(false);
+  const [maxUploadMb, setMaxUploadMb] = useState(200);
   const [view, setView] = useState<View>("shelf");
 
   const pushToast = useCallback((message: string) => {
@@ -63,7 +64,9 @@ export default function App() {
     let cancelled = false;
     getHealth()
       .then((h) => {
-        if (!cancelled) setKeyMissing(!h.openai_configured);
+        if (cancelled) return;
+        setKeyMissing(!h.openai_configured);
+        if (h.max_upload_mb) setMaxUploadMb(h.max_upload_mb);
       })
       .catch(() => {
         if (!cancelled) {
@@ -149,7 +152,7 @@ export default function App() {
   let mainContent = <div className="studio__body" aria-hidden="true" />;
   if (library.loaded) {
     if (library.books.length === 0) {
-      mainContent = <Hero onUpload={library.upload} />;
+      mainContent = <Hero onUpload={library.upload} maxMb={maxUploadMb} />;
     } else if (activeBook && (isIngesting(activeBook.status) || activeBook.status === "failed")) {
       mainContent = <IngestPanel book={activeBook} />;
     } else if (ready && activeBookId && activeBook) {
@@ -158,6 +161,9 @@ export default function App() {
           thread={thread}
           book={activeBook}
           chapterCount={library.tocs[activeBookId]?.chapters.length ?? null}
+          chapterTitles={
+            library.tocs[activeBookId]?.chapters.map((c) => c.title) ?? []
+          }
           speakingExchangeId={
             chat.speaking?.bookId === activeBookId
               ? chat.speaking.exchangeId
@@ -221,6 +227,7 @@ export default function App() {
           onOpen={openBook}
           onUpload={(f) => void library.upload(f)}
           onRemove={(id) => void library.remove(id)}
+          maxUploadMb={maxUploadMb}
         />
         <Toasts toasts={toasts} onDismiss={dismissToast} />
       </Tooltip.Provider>

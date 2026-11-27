@@ -13,6 +13,8 @@ export type BookStatus =
 export interface BookSummary {
   book_id: string;
   title: string;
+  /** From the PDF's metadata; absent when the file names nobody. */
+  author?: string | null;
   pages: number;
   status: BookStatus;
   progress: number;
@@ -52,6 +54,8 @@ export interface TocResponse {
 export interface HealthResponse {
   ok: boolean;
   openai_configured: boolean;
+  /** Absent from servers older than the field. */
+  max_upload_mb?: number;
 }
 
 export interface AsrResponse {
