@@ -116,6 +116,23 @@ def _mount_static(app: FastAPI, settings: Settings) -> None:
     app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
     logger.info("serving static frontend from %s", static_dir)
 
+    # The page must revalidate on every visit, or a browser that saw the
+    # previous release keeps running its JavaScript after a deploy (no
+    # Cache-Control meant heuristic caching off Last-Modified). The bundles
+    # under /assets/ carry a content hash in their names, so they can be
+    # cached for good.
+    @app.middleware("http")
+    async def cache_policy(request, call_next):  # type: ignore[no-untyped-def]
+        response = await call_next(request)
+        path = request.url.path
+        if path.startswith("/api/"):
+            return response
+        if path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif response.headers.get("content-type", "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
 
 def __getattr__(name: str) -> Any:
     """Build ``app`` on first access, for ``uvicorn app.main:app``.

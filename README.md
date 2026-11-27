@@ -97,7 +97,7 @@ endpoints that need a model.
 **Tests and eval**
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 386 offline tests, no network
+cd backend && .venv/bin/python -m pytest        # 387 offline tests, no network
 cd frontend && npm run test && npm run build    # 23 vitest units, zero-error tsc
 
 cd backend
@@ -361,7 +361,7 @@ Known, and deliberate:
 |---|---|
 | [SPEC.md](SPEC.md) | The binding technical contract, written before any code. §14 is the research-driven v2 revision. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The pipeline in depth: ingestion ladder, chunking, retrieval, citations, speech, storage. |
-| [docs/TESTING.md](docs/TESTING.md) | What the 386 offline tests cover (341 unit + 45 integration, plus 23 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
+| [docs/TESTING.md](docs/TESTING.md) | What the 387 offline tests cover (342 unit + 45 integration, plus 23 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
 | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How this was built with AI agents — the process record, including what went wrong. |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | The open-source research pass: what was adopted, from where, and what was rejected. |
 | [backend/eval/README.md](backend/eval/README.md) | The fixture book, the question set, the arms and the metrics. |
