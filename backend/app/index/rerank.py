@@ -28,6 +28,7 @@ latency we refuse to spend on a reader's first question).
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple, Union
@@ -39,6 +40,13 @@ DEFAULT_MODEL = "ms-marco-TinyBERT-L-2-v2"
 # chunks (~256-320 tokens) and never parents (1600) — a truncated parent would
 # be scored on its first third.
 MAX_LENGTH = 512
+# FlashRank's cross-encoders trained on more than English MS MARCO. The default
+# TinyBERT is English-only: on Chinese it scores every passage ~0.9998, so its
+# "order" is noise, and on the example shelf it pushed the book summary out of
+# the top eight for 「概括整本书」. Text it cannot read keeps the fusion order.
+MULTILINGUAL_MODELS = frozenset({"ms-marco-MultiBERT-L-12"})
+
+_CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]")
 
 
 class Reranker(Protocol):
@@ -59,6 +67,7 @@ class FlashRankReranker:
     def __init__(self, ranker: Any, model_name: str = DEFAULT_MODEL) -> None:
         self._ranker = ranker
         self.model_name = model_name
+        self.multilingual = model_name in MULTILINGUAL_MODELS
 
     def score(self, query: str, passages: Sequence[str]) -> List[float]:
         if not passages:
@@ -78,6 +87,25 @@ class FlashRankReranker:
             if 0 <= position < len(scores):
                 scores[position] = float(item["score"])
         return scores
+
+
+def _mostly_cjk(text: str) -> bool:
+    letters = [char for char in text if char.isalnum()]
+    if not letters:
+        return False
+    return sum(1 for char in letters if _CJK.match(char)) > len(letters) * 0.3
+
+
+def can_read(reranker: Any, query: str, passages: Sequence[str]) -> bool:
+    """Whether ``reranker``'s scores mean anything for this query and text.
+
+    A reranker that does not declare itself ``multilingual`` is taken to read
+    English only, and is skipped when the query or the passages are mostly
+    Chinese, Japanese or Korean.
+    """
+    if getattr(reranker, "multilingual", False):
+        return True
+    return not (_mostly_cjk(query) or _mostly_cjk("".join(passages)))
 
 
 _CACHE: Dict[Tuple[str, str], Optional[Reranker]] = {}

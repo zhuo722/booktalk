@@ -282,6 +282,39 @@ def test_reranker_sees_a_wider_window_than_it_returns():
     assert len(result.children) == 3
 
 
+def chinese_index() -> BookIndex:
+    texts = [
+        "鲁迅回忆自己年轻时在药店和质铺之间奔走的日子",
+        "孔乙己是站着喝酒而穿长衫的唯一的人",
+        "《呐喊》整本书通过多个短篇反映社会的压迫",
+    ]
+    return make_index([make_chunk(row, text=texts[row]) for row in range(3)])
+
+
+def test_an_english_only_reranker_is_not_asked_about_chinese():
+    # TinyBERT scores every Chinese passage ~0.9998; its order is noise and it
+    # once pushed the book summary out of the top eight.
+    ranker = FakeRanker({"孔乙己": 0.99})
+
+    result = retrieve(StubAI(descending(3)), chinese_index(), "概括整本书", reranker=ranker)
+
+    assert ranker.calls == []
+    # Fusion order stands: the summary-like passage, not the one the
+    # reranker would have promoted.
+    assert result.children[0].id == "c2"
+    assert result.scored[0].scores.rerank is None
+
+
+def test_a_multilingual_reranker_still_reranks_chinese():
+    ranker = FakeRanker({"孔乙己": 0.99})
+    ranker.multilingual = True  # type: ignore[attr-defined]
+
+    result = retrieve(StubAI(descending(3)), chinese_index(), "孔乙己", reranker=ranker)
+
+    assert result.children[0].id == "c1"
+    assert result.scored[0].scores.rerank == pytest.approx(0.99)
+
+
 def test_a_failing_reranker_leaves_the_fusion_order_alone():
     index = two_leg_index()
     result = retrieve(

@@ -167,3 +167,17 @@ def test_prewarm_runs_one_inference_to_warm_the_session(monkeypatch: pytest.Monk
 
     assert rerank.prewarm(Settings()) is warm
     assert warm.calls == 1
+
+
+def test_only_named_models_claim_to_read_beyond_english():
+    from app.index.rerank import FlashRankReranker, can_read
+
+    english = FlashRankReranker(object(), model_name="ms-marco-TinyBERT-L-2-v2")
+    multi = FlashRankReranker(object(), model_name="ms-marco-MultiBERT-L-12")
+    assert not english.multilingual and multi.multilingual
+
+    assert can_read(english, "Who is Mr. Hyde?", ["Mr. Hyde was pale and dwarfish."])
+    assert not can_read(english, "孔乙己是谁？", ["孔乙己是站着喝酒的人"])
+    # An English question about a Chinese book is still Chinese text to score.
+    assert not can_read(english, "Who is Kong Yiji?", ["孔乙己是站着喝酒而穿长衫的唯一的人"])
+    assert can_read(multi, "孔乙己是谁？", ["孔乙己是站着喝酒的人"])
