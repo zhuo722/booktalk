@@ -909,6 +909,22 @@
   display: flex;
   flex-direction: column;
   gap: 3.5cqw;
+  isolation: isolate;
+}
+
+/* Clear cloth behind the type, rising with it: the motif's own fade ends
+   at a fixed height, and a four-line title climbs past it into the
+   pattern (the halftone's dots sat right across "The Strange Case"). */
+.cover__type::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -18cqw;
+  left: -11cqw;
+  right: -9cqw;
+  bottom: -9cqw;
+  background: linear-gradient(to bottom, transparent, var(--j-cloth) 15cqw);
+  pointer-events: none;
 }
 
 .cover__title {
