@@ -2074,6 +2074,24 @@
   }
 }
 
+/* Forward: the next page comes in from the fore-edge, as a turned leaf
+   does. (Back keeps the lift out of the book.) */
+.page--turn-next {
+  animation-name: page-turn-next;
+  animation-duration: 380ms;
+}
+
+@keyframes page-turn-next {
+  from {
+    opacity: 0;
+    transform: translateX(2.25rem) rotateY(-12deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .page__folio {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

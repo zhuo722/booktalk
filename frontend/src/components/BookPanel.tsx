@@ -25,7 +25,7 @@ interface BookPanelProps {
 }
 
 /** How long the book takes to cross from the shelf. */
-const FLIGHT_MS = 620;
+const FLIGHT_MS = 540;
 
 function pad(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -56,6 +56,9 @@ export function BookPanel({
   // The full-text sheet, and the cited chunk it was opened to (if any).
   const [reading, setReading] = useState(false);
   const [readingMark, setReadingMark] = useState<string | null>(null);
+  // Which way the last chapter change went, so the page enters from that
+  // side: forward from the right, back out of the book on the left.
+  const [turn, setTurn] = useState<"next" | "prev" | null>(null);
   // A citation names a chapter; find where that chapter sits in the list.
   const requested =
     cited === null
@@ -63,6 +66,7 @@ export function BookPanel({
       : (toc?.chapters.findIndex((c) => c.idx === cited.chapterIdx) ?? -1);
   const chapterIndex = requested >= 0 ? requested : localIndex;
   const setChapterIndex = (next: number) => {
+    setTurn(next > chapterIndex ? "next" : next < chapterIndex ? "prev" : null);
     setLocalIndex(next);
     onChapter();
   };
@@ -179,7 +183,13 @@ export function BookPanel({
             // rather than cross-fading text in place.
             <article
               lang={languageOf(`${chapter.title} ${body ?? ""}`)}
-              className={showing ? "page page--cited" : "page"}
+              className={[
+                "page",
+                showing && "page--cited",
+                !showing && turn === "next" && "page--turn-next",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               key={showing ? showing.chunkId : `ch-${chapter.idx}`}
             >
               {/* Turned to the passage the citation points at — its own

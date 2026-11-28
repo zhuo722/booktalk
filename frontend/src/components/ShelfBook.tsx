@@ -12,8 +12,8 @@ import { Tip } from "./Tip";
  * large and faint behind it, and the book standing in the middle as a closed
  * hardback. The shelf drives its pose from the scroll position (spine-out
  * when it arrives, turning to show its cover as it reaches the middle);
- * the pointer adds a lean toward the hand; a click swings the front board
- * open and hands the book to the reader.
+ * the pointer adds a lean toward the hand; a click turns it to face you,
+ * lifts it off the shelf, and hands the closed volume to the reader.
  */
 
 export function metaLine(book: BookSummary, chapterCount: number | null): string {
@@ -27,7 +27,7 @@ export function metaLine(book: BookSummary, chapterCount: number | null): string
     : `${book.pages} pp`;
 }
 
-const OPEN_MS = 460;
+const OPEN_MS = 300;
 
 function reducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,8 +42,8 @@ interface ShelfBookProps {
   /** Put the shelf back where it was left, before this row is measured. */
   onBeforeMeasure: () => void;
   chapterCount: number | null;
-  /** Opens the book, handing over the rect of its page block so the reader
-   * can fly it in from where it stood rather than cutting to a new screen. */
+  /** Opens the book, handing over the rect of its cover so the reader can
+   * fly it in from where it stood rather than cutting to a new screen. */
   onOpen: (from: DOMRect | null) => void;
   onRemove: () => void;
   rowRef: (el: HTMLLIElement | null) => void;
@@ -130,7 +130,8 @@ export function ShelfBook({
     if (opening) return;
     setOpening(true);
     const handOver = () => {
-      const block = button.querySelector(".book3d__first-page");
+      // The cover, square to the reader by now: the flight carries it on.
+      const block = button.querySelector(".book3d__front");
       onOpen(block ? block.getBoundingClientRect() : null);
     };
     if (reducedMotion()) handOver();
