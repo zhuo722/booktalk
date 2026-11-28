@@ -42,7 +42,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.index import dense
 from app.index.fusion import DEFAULT_K, reciprocal_rank_fusion
-from app.index.rerank import Reranker
+from app.index.rerank import Reranker, can_read
 from app.index.store import BookIndex, ChunkRecord
 from app.ingest.chunker import count_tokens
 from app.rag.prompts import (
@@ -300,6 +300,9 @@ def _rerank_scores(
     if reranker is None or not rows:
         return None
     passages = [index.chunks[row].text for row in rows]
+    if not can_read(reranker, question, passages):
+        logger.debug("reranker cannot read this language; keeping fusion order")
+        return None
     try:
         scores = [float(value) for value in reranker.score(question, passages)]
     except Exception:  # noqa: BLE001 - fusion order is a fine fallback
