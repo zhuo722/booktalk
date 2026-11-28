@@ -1,6 +1,6 @@
 # BookTalk
 
-**Live demo: [https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** — five public-domain books preloaded (鲁迅《呐喊》《朝花夕拾》, 沈复《浮生六记》, *Alice*, *Jekyll & Hyde*); pick one and ask. (Free tier: the first visit after a quiet spell takes about a minute to wake up.)
+**Live demo: [https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** — two public-domain books preloaded (*Alice's Adventures in Wonderland*, *The Strange Case of Dr. Jekyll and Mr. Hyde*); pick one and ask. (Free tier: the first visit after a quiet spell takes about a minute to wake up.)
 
 ![The shelf: each book a 3D hardback with a generated cover, turning to face you as it scrolls into the middle](docs/images/shelf.jpg)
 
@@ -8,6 +8,8 @@
   <img src="docs/images/reader.jpg" width="68%" alt="The reader: the chapter page beside the conversation, with starter questions in the book's own language" />
   <img src="docs/images/phone.jpg" width="28%" alt="The shelf on a phone" />
 </p>
+
+![Reading a chapter through: the whole chapter in a sheet over the book, and a citation turns straight to its passage](docs/images/chapter.jpg)
 
 Upload a PDF book, ask it a question out loud, and hear the book answer — grounded in
 its own pages, with the passages it used shown on screen. The interesting part is not
@@ -97,7 +99,7 @@ endpoints that need a model.
 **Tests and eval**
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 390 offline tests, no network
+cd backend && .venv/bin/python -m pytest        # 400 offline tests, no network
 cd frontend && npm run test && npm run build    # 23 vitest units, zero-error tsc
 
 cd backend
@@ -116,7 +118,7 @@ the `--report`/`--results` redirect above.
 ## Deploying a public demo
 
 The root `Dockerfile` builds one image — the FastAPI backend serving the built
-frontend on port 7860 — and boots with the five example books already indexed
+frontend on port 7860 — and boots with the example books already indexed
 (`deploy/seed/`, rebuilt by `python3 scripts/make_demo_seed.py`), so a fresh container
 answers questions without spending anything on ingestion.
 
@@ -361,7 +363,7 @@ Known, and deliberate:
 |---|---|
 | [SPEC.md](SPEC.md) | The binding technical contract, written before any code. §14 is the research-driven v2 revision. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The pipeline in depth: ingestion ladder, chunking, retrieval, citations, speech, storage. |
-| [docs/TESTING.md](docs/TESTING.md) | What the 390 offline tests cover (345 unit + 45 integration, plus 23 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
+| [docs/TESTING.md](docs/TESTING.md) | What the 400 offline tests cover (353 unit + 47 integration, plus 23 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
 | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How this was built with AI agents — the process record, including what went wrong. |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | The open-source research pass: what was adopted, from where, and what was rejected. |
 | [backend/eval/README.md](backend/eval/README.md) | The fixture book, the question set, the arms and the metrics. |
