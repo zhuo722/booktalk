@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import { getChapterText } from "../lib/api";
 import type { ChapterText, TocChapter } from "../lib/types";
 import { languageOf } from "../lib/localVoice";
+import { verseLines } from "../lib/verse";
 import { IconArrowLeft, IconArrowRight, IconClose, IconRetry } from "./Icons";
 
 interface ChapterReaderProps {
@@ -211,19 +212,28 @@ export function ChapterReader({
                         {p.runs.map((r) => r.text).join(" ")}
                       </h3>
                     ) : (
-                      <p key={i}>
+                      <p key={i} className={p.verse ? "reading__verse" : undefined}>
                         {p.runs.map((r, j) => {
                           const spacer =
-                            j > 0 && lang !== "zh-CN" ? " " : "";
+                            j > 0 && !p.verse && lang !== "zh-CN" ? " " : "";
+                          // Verse: one block per line, so each can hang its
+                          // overrun on a narrow screen.
+                          const body = p.verse
+                            ? verseLines(r.text).map((line, k) => (
+                                <span key={k} className="reading__line">
+                                  {inline(line)}
+                                </span>
+                              ))
+                            : inline(r.text);
                           return r.chunk_id === highlight ? (
                             <mark key={j} className="reading__cited" data-chunk={r.chunk_id}>
                               {spacer}
-                              {inline(r.text)}
+                              {body}
                             </mark>
                           ) : (
                             <span key={j}>
                               {spacer}
-                              {inline(r.text)}
+                              {body}
                             </span>
                           );
                         })}

@@ -66,6 +66,8 @@ class TextRunOut(BaseModel):
 class ChapterParagraphOut(BaseModel):
     runs: List[TextRunOut]
     heading: bool = False
+    #: Verse keeps its lines: each run's text separates them with ``\n``.
+    verse: bool = False
 
 
 class ChapterTextResponse(BaseModel):

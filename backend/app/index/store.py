@@ -154,6 +154,8 @@ class ChapterParagraph:
     runs: List[TextRun]
     #: A section heading inside the chapter, rather than prose.
     heading: bool = False
+    #: Verse: the text keeps its line breaks as ``\n``.
+    verse: bool = False
 
     @property
     def text(self) -> str:
@@ -572,10 +574,21 @@ class Store:
                 started = True
                 while raw and _is_heading(raw[0], title):
                     raw.pop(0)
-                if raw:
+                if raw and "\n" not in raw[0].strip():
                     raw[0] = _strip_title_prefix(_flatten(raw[0]), title)
             section = _flatten(row["section_title"] or "").lower()
             for part in raw:
+                # Ingestion keeps a stanza's lines apart with single newlines;
+                # nowhere else does a stored chunk carry one.
+                lines = [_flatten(line) for line in part.strip().split("\n")]
+                lines = [line for line in lines if line]
+                if len(lines) >= 2:
+                    paragraphs.append(
+                        ChapterParagraph(
+                            [TextRun(row["id"], "\n".join(lines))], verse=True
+                        )
+                    )
+                    continue
                 text = _flatten(part)
                 # Rules and stray dashes from the layout carry no words.
                 if not re.search(r"\w", text):
@@ -589,6 +602,7 @@ class Store:
                 if (
                     last is not None
                     and not last.heading
+                    and not last.verse
                     and (
                         _MID_SENTENCE.search(last.runs[-1].text)
                         or _CONTINUES.match(text)

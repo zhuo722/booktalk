@@ -99,8 +99,8 @@ endpoints that need a model.
 **Tests and eval**
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 402 offline tests, no network
-cd frontend && npm run test && npm run build    # 23 vitest units, zero-error tsc
+cd backend && .venv/bin/python -m pytest        # 406 offline tests, no network
+cd frontend && npm run test && npm run build    # 26 vitest units, zero-error tsc
 
 cd backend
 .venv/bin/python eval/make_fixture_book.py      # regenerate the fixture + golden set
@@ -363,7 +363,7 @@ Known, and deliberate:
 |---|---|
 | [SPEC.md](SPEC.md) | The binding technical contract, written before any code. §14 is the research-driven v2 revision. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The pipeline in depth: ingestion ladder, chunking, retrieval, citations, speech, storage. |
-| [docs/TESTING.md](docs/TESTING.md) | What the 402 offline tests cover (355 unit + 47 integration, plus 23 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
+| [docs/TESTING.md](docs/TESTING.md) | What the 406 offline tests cover (359 unit + 47 integration, plus 26 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
 | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How this was built with AI agents — the process record, including what went wrong. |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | The open-source research pass: what was adopted, from where, and what was rejected. |
 | [backend/eval/README.md](backend/eval/README.md) | The fixture book, the question set, the arms and the metrics. |
