@@ -579,6 +579,9 @@ GET    /api/books                      → {books:[{book_id, title, pages, statu
 GET    /api/books/{id}/status          → {status, progress, error?}
 GET    /api/books/{id}/toc             → {title, chapters:[{idx, title, page_start,
                                                   page_end, synopsis?, opening?}]}
+GET    /api/books/{id}/chapters/{idx} → {idx, title, page_start, page_end,
+                                         paragraphs:[{heading, runs:[{chunk_id, text}]}]}
+                                         the whole chapter, rebuilt from its chunks
 DELETE /api/books/{id}                 → 204
 POST   /api/asr    (multipart "audio", optional "book_id")
                                        → {text, duration_ms}

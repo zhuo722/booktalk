@@ -4,6 +4,7 @@ import type {
   AsrResponse,
   BookStatusResponse,
   BookSummary,
+  ChapterText,
   HealthResponse,
   TocResponse,
   UploadResponse,
@@ -108,6 +109,25 @@ export function getBookStatus(bookId: string): Promise<BookStatusResponse> {
  */
 export function getToc(bookId: string): Promise<TocResponse> {
   return request<TocResponse>(`/api/books/${encodeURIComponent(bookId)}/toc`);
+}
+
+const chapterCache = new Map<string, Promise<ChapterText>>();
+
+/**
+ * One chapter's full text. Kept for the session: a book's text never changes
+ * once indexed, and paging back and forth should not refetch it. A failed
+ * fetch is dropped from the cache so the next attempt tries again.
+ */
+export function getChapterText(bookId: string, idx: number): Promise<ChapterText> {
+  const key = `${bookId}:${idx}`;
+  const hit = chapterCache.get(key);
+  if (hit) return hit;
+  const pending = request<ChapterText>(
+    `/api/books/${encodeURIComponent(bookId)}/chapters/${idx}`,
+  );
+  chapterCache.set(key, pending);
+  pending.catch(() => chapterCache.delete(key));
+  return pending;
 }
 
 export function deleteBook(bookId: string): Promise<void> {

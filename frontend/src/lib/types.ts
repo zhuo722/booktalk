@@ -46,6 +46,27 @@ export interface TocChapter {
   opening?: string;
 }
 
+/** One stretch of a paragraph, and the indexed chunk it came from. */
+export interface TextRun {
+  chunk_id: string;
+  text: string;
+}
+
+export interface ChapterParagraph {
+  runs: TextRun[];
+  /** A section heading inside the chapter rather than prose. */
+  heading: boolean;
+}
+
+/** A whole chapter for the reading view, rebuilt from its chunks. */
+export interface ChapterText {
+  idx: number;
+  title: string;
+  page_start: number | null;
+  page_end: number | null;
+  paragraphs: ChapterParagraph[];
+}
+
 export interface TocResponse {
   title: string;
   chapters: TocChapter[];

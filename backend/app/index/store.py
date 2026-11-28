@@ -82,6 +82,73 @@ def _substantial(text: str) -> bool:
     return len(text.split()) >= MIN_OPENING_WORDS
 
 
+# A paragraph that ends on one of these stopped mid-sentence: the extractor
+# broke it at a page or column edge, and the next paragraph carries it on.
+_MID_SENTENCE = re.compile(r"(?:[\w,，、]|,[”’\"'])$")
+#: A paragraph opening in lower case is the rest of the one before it.
+_CONTINUES = re.compile(r"^[a-z]")
+#: "CHAPTER II." / "Book 3:" — the label in front of a chapter's own name.
+_CHAPTER_LABEL = re.compile(r"^(?:chapter|book|part)\s+[\w]+[.:]?\s+", re.IGNORECASE)
+
+
+def _strip_title_prefix(text: str, title: str) -> str:
+    """Take a heading off the front of the prose it was printed on a line with.
+
+    Tried with and without the "CHAPTER II." label, since a book often
+    prints the label in its outline and only the name above the text.
+    """
+    whole = _flatten(title)
+    for candidate in (whole, _CHAPTER_LABEL.sub("", whole)):
+        if len(candidate) < 6:
+            continue
+        if text.lower().startswith(candidate.lower()):
+            rest = text[len(candidate) :].lstrip(" .—-–:　")
+            if rest:
+                return rest
+    return text
+
+
+def _is_heading(paragraph: str, title: str) -> bool:
+    """Whether ``paragraph`` is the chapter's heading rather than its prose.
+
+    A heading opens the first chunk of a chapter, and books often print it
+    twice — "CHAPTER I. Down the Rabbit-Hole", then "Down the Rabbit-Hole" —
+    so any short paragraph contained in the title counts.
+    """
+    flat = _flatten(paragraph).lower().strip(" .—-–:　")
+    whole = _flatten(title).lower()
+    return bool(flat) and len(flat) <= len(whole) and flat in whole
+
+
+def _join(head: str, tail: str) -> str:
+    """Two runs of one paragraph, spaced unless both sides are Chinese."""
+    if not head:
+        return tail
+    return head + ("" if _is_cjk(head[-1:]) and _is_cjk(tail[:1]) else " ") + tail
+
+
+@dataclass
+class TextRun:
+    """Part of a paragraph, and the chunk it came from (for citations)."""
+
+    chunk_id: str
+    text: str
+
+
+@dataclass
+class ChapterParagraph:
+    runs: List[TextRun]
+    #: A section heading inside the chapter, rather than prose.
+    heading: bool = False
+
+    @property
+    def text(self) -> str:
+        out = ""
+        for run in self.runs:
+            out = _join(out, run.text)
+        return out
+
+
 @dataclass
 class BookRecord:
     """A row of the ``books`` table."""
@@ -441,7 +508,11 @@ class Store:
                         sep = "" if _is_cjk(head[-1:]) and _is_cjk(more[:1]) else " "
                         openings[idx] = (head + sep + more)[:chars].rstrip()
                 continue
-            text = _flatten(row["text"] or "")
+            raw = [part for part in (row["text"] or "").split("\n\n") if part.strip()]
+            title_text = titles.get(idx) or ""
+            while len(raw) > 1 and _is_heading(raw[0], title_text):
+                raw.pop(0)
+            text = _flatten(" ".join(raw))
             # A title page or a stray fragment is not the chapter's opening;
             # the first chapter of a book routinely starts behind one.
             if not _substantial(text):
@@ -450,12 +521,72 @@ class Store:
             # off here. Both sides go through _flatten first because the stored
             # title keeps the book's own separators — an ideographic space in a
             # Chinese chapter title — which the flattened body no longer has.
-            title = _flatten(titles.get(idx) or "")
-            if title and text.lower().startswith(title.lower()):
-                text = text[len(title) :].lstrip(" .—-–:　")
+            text = _strip_title_prefix(text, titles.get(idx) or "")
             if text:
                 openings[idx] = text[:chars].rstrip()
         return openings
+
+    def get_chapter_text(
+        self, book_id: str, chapter_idx: int
+    ) -> List[ChapterParagraph]:
+        """A chapter's full text as paragraphs, in reading order.
+
+        Children are cut with zero overlap, so concatenating them in ``ord``
+        order gives back the chapter exactly. On the way: the title page in
+        front of a first chapter and the heading itself come off (the reader
+        prints the title already), and a paragraph the extractor broke at a
+        page edge is joined back up. Each paragraph keeps which chunk every
+        part of it came from, so a cited passage can be found and marked.
+        """
+        titles = self._chapter_titles(book_id)
+        title = titles.get(chapter_idx) or ""
+        with session(self.db_path) as conn:
+            rows = conn.execute(
+                "SELECT id, section_title, text FROM chunks"
+                " WHERE book_id = ? AND chapter_idx = ? AND kind = ? ORDER BY ord",
+                (book_id, chapter_idx, KIND_TEXT),
+            ).fetchall()
+
+        paragraphs: List[ChapterParagraph] = []
+        started = False
+        for row in rows:
+            raw = [part for part in (row["text"] or "").split("\n\n") if part.strip()]
+            if not started:
+                # Same rule as the openings: a title page is not the chapter.
+                if not _substantial(_flatten(" ".join(raw))):
+                    continue
+                started = True
+                while raw and _is_heading(raw[0], title):
+                    raw.pop(0)
+                if raw:
+                    raw[0] = _strip_title_prefix(_flatten(raw[0]), title)
+            section = _flatten(row["section_title"] or "").lower()
+            for part in raw:
+                text = _flatten(part)
+                # Rules and stray dashes from the layout carry no words.
+                if not re.search(r"\w", text):
+                    continue
+                if section and text.lower() == section:
+                    paragraphs.append(
+                        ChapterParagraph([TextRun(row["id"], text)], heading=True)
+                    )
+                    continue
+                last = paragraphs[-1] if paragraphs else None
+                if (
+                    last is not None
+                    and not last.heading
+                    and (
+                        _MID_SENTENCE.search(last.runs[-1].text)
+                        or _CONTINUES.match(text)
+                    )
+                ):
+                    if last.runs[-1].chunk_id == row["id"]:
+                        last.runs[-1].text = _join(last.runs[-1].text, text)
+                    else:
+                        last.runs.append(TextRun(row["id"], text))
+                    continue
+                paragraphs.append(ChapterParagraph([TextRun(row["id"], text)]))
+        return paragraphs
 
     def _chapter_titles(self, book_id: str) -> Dict[int, str]:
         """Chapter titles by index, plus the book title under index 0.
