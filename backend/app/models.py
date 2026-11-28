@@ -58,6 +58,26 @@ class TocChapter(BaseModel):
     opening: Optional[str] = None
 
 
+class TextRunOut(BaseModel):
+    chunk_id: str
+    text: str
+
+
+class ChapterParagraphOut(BaseModel):
+    runs: List[TextRunOut]
+    heading: bool = False
+
+
+class ChapterTextResponse(BaseModel):
+    """A whole chapter for the reading view, with every run traced to its chunk."""
+
+    idx: int
+    title: str
+    page_start: Optional[int] = None
+    page_end: Optional[int] = None
+    paragraphs: List[ChapterParagraphOut]
+
+
 class TocResponse(BaseModel):
     title: str
     chapters: List[TocChapter]

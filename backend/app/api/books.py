@@ -27,7 +27,10 @@ from app.ingest.ingestor import start_ingestion
 from app.models import (
     BookListResponse,
     BookSummary,
+    ChapterParagraphOut,
+    ChapterTextResponse,
     StatusResponse,
+    TextRunOut,
     TocChapter,
     TocResponse,
     UploadResponse,
@@ -40,6 +43,7 @@ READ_CHUNK = 1024 * 1024
 NOT_A_PDF = "Only PDF files are accepted."
 CORRUPT_PDF = "That file is not a valid PDF (missing %PDF header)."
 UNKNOWN_BOOK = "Unknown book."
+UNKNOWN_CHAPTER = "Unknown chapter."
 
 
 @router.post("", response_model=UploadResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -144,6 +148,35 @@ def book_toc(request: Request, book_id: str) -> TocResponse:
                 chapter, synopses.get(chapter.idx), openings.get(chapter.idx)
             )
             for chapter in store.get_chapters(book_id)
+        ],
+    )
+
+
+@router.get("/{book_id}/chapters/{chapter_idx}", response_model=ChapterTextResponse)
+def chapter_text(request: Request, book_id: str, chapter_idx: int) -> ChapterTextResponse:
+    """One chapter's full text, for reading it through rather than asking.
+
+    Rebuilt from the indexed chunks, so it is the same text answers cite: each
+    run names its chunk, and the reader can turn to a cited passage and mark it.
+    """
+    store = get_store(request)
+    _require_book(store, book_id)
+    chapter = next(
+        (c for c in store.get_chapters(book_id) if c.idx == chapter_idx), None
+    )
+    if chapter is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=UNKNOWN_CHAPTER)
+    return ChapterTextResponse(
+        idx=chapter.idx,
+        title=chapter.title,
+        page_start=chapter.page_start,
+        page_end=chapter.page_end,
+        paragraphs=[
+            ChapterParagraphOut(
+                heading=paragraph.heading,
+                runs=[TextRunOut(chunk_id=r.chunk_id, text=r.text) for r in paragraph.runs],
+            )
+            for paragraph in store.get_chapter_text(book_id, chapter_idx)
         ],
     )
 

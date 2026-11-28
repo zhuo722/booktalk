@@ -8,6 +8,7 @@ import type {
 import { CoverArt, jacketStyle, useJacket } from "./BookCover";
 import { languageOf } from "../lib/localVoice";
 import { IconArrowLeft, IconArrowRight } from "./Icons";
+import { ChapterReader } from "./ChapterReader";
 
 interface BookPanelProps {
   book: BookSummary;
@@ -52,6 +53,9 @@ export function BookPanel({
   const [landed, setLanded] = useState(from === null);
   const jacket = useJacket(book.title, index);
   const [localIndex, setLocalIndex] = useState(0);
+  // The full-text sheet, and the cited chunk it was opened to (if any).
+  const [reading, setReading] = useState(false);
+  const [readingMark, setReadingMark] = useState<string | null>(null);
   // A citation names a chapter; find where that chapter sits in the list.
   const requested =
     cited === null
@@ -206,6 +210,19 @@ export function BookPanel({
                   This chapter has no indexed text.
                 </p>
               )}
+              {body && (
+                <button
+                  type="button"
+                  className="page__more"
+                  onClick={() => {
+                    setReadingMark(showing ? showing.chunkId : null);
+                    setReading(true);
+                  }}
+                >
+                  {showing ? "Read it in the chapter" : "Read the whole chapter"}
+                  <IconArrowRight size={14} />
+                </button>
+              )}
             </article>
           )}
         </div>
@@ -256,6 +273,23 @@ export function BookPanel({
           </p>
         </nav>
       )}
+
+      <ChapterReader
+        open={reading}
+        onClose={() => setReading(false)}
+        bookId={book.book_id}
+        bookTitle={book.title}
+        chapters={chapters}
+        index={chapterIndex}
+        onIndex={(next) => {
+          setReadingMark(null);
+          setChapterIndex(next);
+        }}
+        highlight={readingMark}
+        returnFocus={() =>
+          tomeRef.current?.querySelector<HTMLElement>(".page__more")?.focus()
+        }
+      />
 
       {/* Two different states, said differently: a book whose contents are
           still loading is not a book without chapters. */}

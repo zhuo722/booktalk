@@ -496,3 +496,27 @@ def test_the_toc_carries_each_chapters_opening_prose(client, ingested_book):
         assert chapter["opening"] == chapter["opening"].strip()
         assert "\n" not in chapter["opening"]
         assert len(chapter["opening"]) <= 900
+
+
+def test_a_whole_chapter_can_be_read_through(client, ingested_book):
+    """The reading view gets every chunk of the chapter, each run traced to it."""
+    toc = client.get("/api/books/{0}/toc".format(ingested_book)).json()
+    first = toc["chapters"][0]
+    body = client.get(
+        "/api/books/{0}/chapters/{1}".format(ingested_book, first["idx"])
+    ).json()
+
+    assert body["idx"] == first["idx"] and body["title"] == first["title"]
+    assert body["paragraphs"], "the chapter has prose"
+    text = " ".join(run["text"] for p in body["paragraphs"] for run in p["runs"])
+    # Longer than the page's opening, and it starts where that opening does.
+    assert len(text) > len(first["opening"])
+    assert text.startswith(first["opening"][:40])
+    store = client.app.state.store
+    chunk_ids = {c.id for c in store.load_index(ingested_book).chunks}
+    assert all(run["chunk_id"] in chunk_ids for p in body["paragraphs"] for run in p["runs"])
+
+
+def test_reading_an_unknown_chapter_or_book_is_a_404(client, ingested_book):
+    assert client.get("/api/books/{0}/chapters/999".format(ingested_book)).status_code == 404
+    assert client.get("/api/books/nope/chapters/1").status_code == 404
