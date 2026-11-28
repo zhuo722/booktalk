@@ -5,7 +5,7 @@ that costs money and one checklist that needs a human with a microphone.
 
 | Layer | What it is | Cost |
 |---|---|---|
-| **400 offline tests** | `pytest` against `FakeAIClient`; no network, no key, no real data directory | ~seconds |
+| **402 offline tests** | `pytest` against `FakeAIClient`; no network, no key, no real data directory | ~seconds |
 | **11 frontend units + `tsc`** | vitest over the SSE parser, the audio queue, and the request deadlines; a zero-error TypeScript build | ~seconds |
 | **Eval harness** | six ablation arms over a fixture book, `--fake` offline or real-key | ~6 s fake, ~minutes + API spend real |
 | **Manual E2E** | the things a test runner cannot hold: a microphone, Safari, a lock screen | ~10 minutes |
@@ -21,7 +21,7 @@ see [AI_WORKFLOW.md](AI_WORKFLOW.md).
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                      # 400 tests, offline
+.venv/bin/python -m pytest                      # 402 tests, offline
 .venv/bin/python -m pytest tests/unit -q        # 326
 .venv/bin/python -m pytest tests/integration -q # 43
 

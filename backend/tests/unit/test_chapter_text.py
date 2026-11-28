@@ -139,3 +139,26 @@ def test_an_unknown_chapter_has_no_text(store: Store, fake_ai: FakeAIClient) -> 
     book_id = _seed(store, fake_ai, [(1, TITLE)], [(1, TITLE + "\n\n" + PROSE_1)])
 
     assert _text(store, book_id, 9) == []
+
+
+def test_a_bare_numeral_label_is_not_mistaken_for_part_of_the_name(
+    store: Store, fake_ai: FakeAIClient
+) -> None:
+    # The Time Machine prints "IX." over "The Morlocks" over the prose.
+    title = "IX. The Morlocks"
+    book_id = _seed(store, fake_ai, [(1, title)], [(1, "IX.\n\nThe Morlocks " + PROSE_1)])
+
+    assert _text(store, book_id)[0].text == PROSE_1
+    assert store.get_chapter_openings(book_id)[1].startswith("Alice was beginning")
+
+
+def test_curly_and_straight_quotes_count_as_the_same_heading(
+    store: Store, fake_ai: FakeAIClient
+) -> None:
+    # The outline says "Queen's", the printed page "Queen’s".
+    title = "CHAPTER VIII. The Queen's Croquet-Ground"
+    book_id = _seed(
+        store, fake_ai, [(1, title)], [(1, title + "\n\nThe Queen’s Croquet-Ground " + PROSE_1)]
+    )
+
+    assert _text(store, book_id)[0].text == PROSE_1

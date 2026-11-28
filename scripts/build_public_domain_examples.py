@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the two English public-domain example books as BookTalk-friendly PDFs.
+"""Build the English public-domain example books as BookTalk-friendly PDFs.
 
 The source texts are the complete UTF-8 transcriptions published by Project
 Gutenberg.  This script only changes their presentation: it removes the
@@ -105,6 +105,73 @@ BOOKS: Tuple[Book, ...] = (
             r"HENRY JEKYLL’S FULL STATEMENT OF THE CASE)$"
         ),
         body_start_occurrence=2,
+    ),
+    Book(
+        source_name="time_machine.txt",
+        output_name="03-The-Time-Machine-H-G-Wells.pdf",
+        title="The Time Machine",
+        author="H. G. Wells",
+        language="en",
+        ebook_id=35,
+        body_start="I.",
+        heading_pattern=r"^(?:[IVX]+\.|Epilogue)$",
+        chapter_titles=(
+            "Introduction",
+            "The Machine",
+            "The Time Traveller Returns",
+            "Time Travelling",
+            "In the Golden Age",
+            "The Sunset of Mankind",
+            "A Sudden Shock",
+            "Explanation",
+            "The Morlocks",
+            "When Night Came",
+            "The Palace of Green Porcelain",
+            "In the Darkness",
+            "The Trap of the White Sphinx",
+            "The Further Vision",
+            "The Time Traveller’s Return",
+            "After the Story",
+        ),
+    ),
+    Book(
+        source_name="peter_pan.txt",
+        output_name="04-Peter-Pan-J-M-Barrie.pdf",
+        title="Peter Pan",
+        author="J. M. Barrie",
+        language="en",
+        ebook_id=16,
+        body_start="Chapter I.",
+        heading_pattern=r"^Chapter [IVXL]+\.$",
+        chapter_titles=(
+            "Peter Breaks Through",
+            "The Shadow",
+            "Come Away, Come Away!",
+            "The Flight",
+            "The Island Come True",
+            "The Little House",
+            "The Home Under the Ground",
+            "The Mermaids’ Lagoon",
+            "The Never Bird",
+            "The Happy Home",
+            "Wendy’s Story",
+            "The Children Are Carried Off",
+            "Do You Believe in Fairies?",
+            "The Pirate Ship",
+            "“Hook or Me This Time”",
+            "The Return Home",
+            "When Wendy Grew Up",
+        ),
+    ),
+    Book(
+        source_name="christmas_carol.txt",
+        output_name="05-A-Christmas-Carol-Charles-Dickens.pdf",
+        title="A Christmas Carol",
+        author="Charles Dickens",
+        language="en",
+        ebook_id=46,
+        body_start="STAVE I:  MARLEY'S GHOST",
+        heading_pattern=r"^STAVE [IVX]+:\s+.+$",
     ),
 )
 
@@ -327,6 +394,13 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-dir", type=Path, default=DEFAULT_SOURCE_DIR)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        metavar="SOURCE",
+        help="build only these books, named by source file stem (e.g. peter_pan);"
+        " a rebuilt PDF gets a new hash and drops out of the demo seed",
+    )
     return parser.parse_args()
 
 
@@ -335,6 +409,8 @@ def main() -> None:
     registerFont(UnicodeCIDFont("STSong-Light"))
     outputs: List[Tuple[Book, Path]] = []
     for book in BOOKS:
+        if args.only and Path(book.source_name).stem not in args.only:
+            continue
         source_path = args.source_dir / book.source_name
         if not source_path.is_file():
             raise FileNotFoundError(

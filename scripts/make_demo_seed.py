@@ -36,7 +36,10 @@ def main() -> int:
     if not SOURCE_DB.is_file():
         print("no database at {0}; ingest the example books first".format(SOURCE_DB))
         return 1
-    wanted = {sha256(pdf) for pdf in EXAMPLES.glob("*.pdf")}
+    # Example files are numbered in shelf order (01 first).
+    examples = sorted(EXAMPLES.glob("*.pdf"))
+    wanted = {sha256(pdf) for pdf in examples}
+    position = {sha256(pdf): i for i, pdf in enumerate(examples)}
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -54,6 +57,13 @@ def main() -> int:
         conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
         for table in TABLES_WITH_BOOK_ID:
             conn.execute("DELETE FROM {0} WHERE book_id = ?".format(table), (book_id,))
+    # The shelf lists newest first; restamp the books so it opens on 01,
+    # whatever order they happened to be ingested in.
+    for book_id, digest in conn.execute("SELECT id, sha256 FROM books").fetchall():
+        conn.execute(
+            "UPDATE books SET created_at = ? WHERE id = ?",
+            ("2026-01-01T00:00:{0:02d}+00:00".format(59 - position[digest]), book_id),
+        )
     conn.commit()
     conn.execute("PRAGMA journal_mode=DELETE")
     conn.execute("VACUUM")

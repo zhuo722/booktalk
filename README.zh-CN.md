@@ -2,7 +2,7 @@
 
 [English](README.md) · **中文**
 
-**在线演示：[https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** —— 预置两本公版书（*Alice's Adventures in Wonderland*、*The Strange Case of Dr. Jekyll and Mr. Hyde*），选一本直接提问。（免费实例，一段时间无人访问后首次打开约需一分钟唤醒。）
+**在线演示：[https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** —— 预置五本公版经典（*Alice's Adventures in Wonderland*、*Dr. Jekyll and Mr. Hyde*、*The Time Machine*、*Peter Pan*、*A Christmas Carol*），选一本直接提问。（免费实例，一段时间无人访问后首次打开约需一分钟唤醒。）
 
 ![书架：每本书都是一本带生成封面的 3D 精装书，滚到中间时转向你](docs/images/shelf.jpg)
 
@@ -95,7 +95,7 @@ npm run dev                   # http://localhost:5173, proxies /api to :8000
 **测试与评测**
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 400 offline tests, no network
+cd backend && .venv/bin/python -m pytest        # 402 offline tests, no network
 cd frontend && npm run test && npm run build    # 23 vitest units, zero-error tsc
 
 cd backend
@@ -323,7 +323,7 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
 |---|---|
 | [SPEC.zh-CN.md](SPEC.zh-CN.md) | 有约束力的技术契约，写在任何代码之前。§14 是基于调研的 v2 修订。 |
 | [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md) | 流水线的细节：入库阶梯、分块、检索、引用、语音、存储。 |
-| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 400 个离线测试覆盖了什么（353 个单元 + 47 个集成，另加 23 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
+| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 402 个离线测试覆盖了什么（355 个单元 + 47 个集成，另加 23 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
 | [docs/AI_WORKFLOW.zh-CN.md](docs/AI_WORKFLOW.zh-CN.md) | 这个项目是怎么用 AI agent 做出来的 —— 过程记录，包括哪里出过问题。 |
 | [docs/RESEARCH.zh-CN.md](docs/RESEARCH.zh-CN.md) | 开源调研的那一轮：采用了什么、从哪里来、放弃了什么。 |
 | [backend/eval/README.zh-CN.md](backend/eval/README.zh-CN.md) | 测试用书、问题集、各个分组和指标。 |
