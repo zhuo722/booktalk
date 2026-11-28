@@ -4,7 +4,7 @@
 Copies the local database (backend/data/booktalk.db) keeping only the books
 whose PDF is byte-identical to one in examples/books/, and writes it with
 those PDFs to deploy/seed/. The Docker entrypoint copies the seed into an
-empty data directory, so a fresh container serves five ready, already-indexed
+empty data directory, so a fresh container serves ready, already-indexed
 books without spending any API credit on ingestion.
 
 Ingest the example books through the app first, then run:

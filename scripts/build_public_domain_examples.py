@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Build the two English public-domain example books as BookTalk-friendly PDFs.
 
-The Chinese examples are built by ``build_simplified_chinese_examples.py``.
-
 The source texts are the complete UTF-8 transcriptions published by Project
 Gutenberg.  This script only changes their presentation: it removes the
 Gutenberg wrapper, lays the original text out on A4 pages, and adds PDF outline
@@ -68,7 +66,7 @@ class Book:
 BOOKS: Tuple[Book, ...] = (
     Book(
         source_name="alice.txt",
-        output_name="04-Alices-Adventures-in-Wonderland-Lewis-Carroll.pdf",
+        output_name="01-Alices-Adventures-in-Wonderland-Lewis-Carroll.pdf",
         title="Alice's Adventures in Wonderland",
         author="Lewis Carroll",
         language="en",
@@ -92,7 +90,7 @@ BOOKS: Tuple[Book, ...] = (
     ),
     Book(
         source_name="jekyll_hyde.txt",
-        output_name="05-Dr-Jekyll-and-Mr-Hyde-Robert-Louis-Stevenson.pdf",
+        output_name="02-Dr-Jekyll-and-Mr-Hyde-Robert-Louis-Stevenson.pdf",
         title="The Strange Case of Dr. Jekyll and Mr. Hyde",
         author="Robert Louis Stevenson",
         language="en",
