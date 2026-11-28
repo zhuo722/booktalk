@@ -37,10 +37,15 @@ KIND_TEXT = "text"
 _EMPHASIS = re.compile(r"(\*\*|__|\*|`)")
 _HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*)$")
 _RULE_LINE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
-_BLANK_SPLIT = re.compile(r"\n\s*\n")
 _SENTENCE_END = re.compile(r"[.!?。！？…”\"')\]]$")
 _CJK_RANGE = re.compile(r"[㐀-䶿一-鿿　-〿＀-￯]")
 _CONTINUES = re.compile(r"^[a-z0-9(\[“\"']")
+# pymupdf4llm prints each line as its own paragraph and adds a further blank
+# line where the page leaves vertical space: one blank line inside a typeset
+# paragraph or stanza, two (or more) between them.
+_LINE_BREAK = re.compile(r"(\n\s*\n)")
+#: A line this much shorter than the book's full measure did not wrap there.
+VERSE_LINE_FRACTION = 0.66
 
 
 @dataclass
@@ -215,16 +220,83 @@ def _blocks_from_markdown(
 ) -> List[Block]:
     """Fold per-page markdown into blocks, rejoining split paragraphs."""
     joins = joins or set()
+    full = _full_measure(pages)
     blocks: List[Block] = []
     for page_no, text in pages:
-        for fragment in _BLANK_SPLIT.split(text):
-            block = _fragment_block(fragment, page_no, repeated, joins)
-            if block is None:
+        for group in _typeset_groups(text):
+            stanza = _stanza_block(group, page_no, repeated, full)
+            if stanza is not None:
+                # Verse keeps its lines, and neither swallows nor is swallowed
+                # by the prose around it.
+                blocks.append(stanza)
                 continue
-            if _merges_into(blocks, block, joins):
-                continue
-            blocks.append(block)
+            for fragment in group:
+                block = _fragment_block(fragment, page_no, repeated, joins)
+                if block is None:
+                    continue
+                if _merges_into(blocks, block, joins):
+                    continue
+                blocks.append(block)
     return blocks
+
+
+def _typeset_groups(text: str) -> List[List[str]]:
+    """A page's fragments, grouped by the vertical gaps between them.
+
+    Without the gaps (the raw-line fallback, or a book set without paragraph
+    spacing) the whole page is one group, which never reads as a stanza.
+    """
+    groups: List[List[str]] = [[]]
+    for part in _LINE_BREAK.split(text):
+        if _LINE_BREAK.fullmatch(part):
+            if part.count("\n") >= 3 and groups[-1]:
+                groups.append([])
+            continue
+        if part.strip():
+            groups[-1].append(part)
+    return [group for group in groups if group]
+
+
+def _full_measure(pages: Sequence[Tuple[int, str]]) -> int:
+    """How long a full line of body text runs, in characters (90th percentile)."""
+    lengths = sorted(
+        len(line)
+        for _, text in pages
+        for line in (_clean(raw) for raw in text.splitlines())
+        if line and not _HEADING_LINE.match(line)
+    )
+    return lengths[int(len(lengths) * 0.9)] if lengths else 0
+
+
+def _stanza_block(
+    group: Sequence[str], page_no: int, repeated: Set[str], full: int
+) -> Optional[Block]:
+    """A group of two or more short lines set off by space: verse, kept as lines.
+
+    Prose never qualifies: its lines run to the full measure except the last.
+    Dialogue in short paragraphs does not either, because each paragraph is
+    its own group.
+    """
+    if len(group) < 2 or full <= 0:
+        return None
+    lines: List[str] = []
+    for fragment in group:
+        for raw in fragment.splitlines():
+            line = _clean(raw)
+            if not line or _RULE_LINE.match(raw) or is_repeated(line, repeated):
+                continue
+            if _HEADING_LINE.match(line):
+                return None
+            lines.append(line)
+    if len(lines) < 2 or any(len(line) >= full * VERSE_LINE_FRACTION for line in lines):
+        return None
+    return Block(
+        kind=KIND_TEXT,
+        level=0,
+        text="\n".join(lines),
+        page_start=page_no,
+        page_end=page_no,
+    )
 
 
 def _fragment_block(
@@ -275,6 +347,8 @@ def _merges_into(
     """
     if block.is_heading or not blocks or blocks[-1].is_heading:
         return False
+    if "\n" in block.text or "\n" in blocks[-1].text:
+        return False  # a stanza stands on its own
     previous = blocks[-1]
     tail = previous.text.rstrip()
     head = block.text.lstrip()

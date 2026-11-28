@@ -56,6 +56,8 @@ export interface ChapterParagraph {
   runs: TextRun[];
   /** A section heading inside the chapter rather than prose. */
   heading: boolean;
+  /** Verse: the text keeps its line breaks as "\n". Absent from older servers. */
+  verse?: boolean;
 }
 
 /** A whole chapter for the reading view, rebuilt from its chunks. */

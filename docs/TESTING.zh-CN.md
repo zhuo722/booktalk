@@ -6,7 +6,7 @@
 
 | 层 | 是什么 | 代价 |
 |---|---|---|
-| **402 个离线测试** | 针对 `FakeAIClient` 的 `pytest`；不联网、不需要 key、不碰真实数据目录 | ~秒级 |
+| **406 个离线测试** | 针对 `FakeAIClient` 的 `pytest`；不联网、不需要 key、不碰真实数据目录 | ~秒级 |
 | **11 个前端单测 + `tsc`** | vitest 覆盖 SSE 解析器、音频队列和请求超时期限；一次零报错的 TypeScript 构建 | ~秒级 |
 | **评测脚手架** | 在测试用书上跑六个消融实验分组，`--fake` 离线或用真实 key | fake 约 6 s，真实约几分钟 + API 花费 |
 | **手工端到端** | 测试框架抓不住的东西：麦克风、Safari、锁屏 | ~10 分钟 |
@@ -19,12 +19,12 @@
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                      # 402 tests, offline
+.venv/bin/python -m pytest                      # 406 tests, offline
 .venv/bin/python -m pytest tests/unit -q        # 326
 .venv/bin/python -m pytest tests/integration -q # 43
 
 cd ../frontend
-npm run test                                    # 23 vitest units
+npm run test                                    # 26 vitest units
 npm run build                                   # tsc -b && vite build, must be zero-error
 ```
 

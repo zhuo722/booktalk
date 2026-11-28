@@ -174,6 +174,7 @@ def chapter_text(request: Request, book_id: str, chapter_idx: int) -> ChapterTex
         paragraphs=[
             ChapterParagraphOut(
                 heading=paragraph.heading,
+                verse=paragraph.verse,
                 runs=[TextRunOut(chunk_id=r.chunk_id, text=r.text) for r in paragraph.runs],
             )
             for paragraph in store.get_chapter_text(book_id, chapter_idx)

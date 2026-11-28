@@ -221,13 +221,51 @@ def from_exact_line(text: str, marker: str, occurrence: int = 1) -> str:
     raise ValueError("Body marker not found: {0}".format(marker))
 
 
+def full_line_length(body: str) -> int:
+    """How long a wrapped prose line runs in this transcription.
+
+    Gutenberg files wrap at different widths (about 70 characters for most,
+    55 for A Christmas Carol), so verse is recognised relative to the book's
+    own measure, never against a fixed number.
+    """
+    lengths = sorted(len(line.rstrip()) for line in body.splitlines() if line.strip())
+    return lengths[int(len(lengths) * 0.9)] if lengths else 72
+
+
+def is_verse(lines: Sequence[str], full: int) -> bool:
+    """A block of the transcription that is set as lines, not wrapped prose.
+
+    Some line is indented and none reaches a full prose line (the usual
+    layout of a poem or song); or every line falls far short of one; or, for
+    unindented long-line verse, three or more lines that each open on a
+    capital — which wrapped prose all but never does.
+    """
+    if len(lines) < 2:
+        return False
+    longest = max(len(line.strip()) for line in lines)
+    indented = any(re.match(r"^\s{2,}\S", line) for line in lines)
+    capitalised = all(
+        re.match(r"^[“‘’\"'\[(]*[A-Z]", line.strip()) for line in lines[1:]
+    )
+    return (
+        (indented and longest < full * 0.92)
+        or longest < full * 0.6
+        or (len(lines) >= 3 and capitalised and longest < full * 0.85)
+    )
+
+
 def blocks(book: Book, text: str) -> List[Tuple[str, str]]:
-    """Return ``(kind, text)`` blocks while preserving original wording."""
+    """Return ``(kind, text)`` blocks while preserving original wording.
+
+    Kinds are ``heading``, ``body`` (prose, rewrapped by the PDF) and
+    ``verse`` (lines kept as they are, joined by newlines).
+    """
     body = from_exact_line(
         strip_gutenberg_wrapper(text),
         book.body_start,
         occurrence=book.body_start_occurrence,
     )
+    full = full_line_length(body)
     heading_re = re.compile(book.heading_pattern)
     result: List[Tuple[str, str]] = []
     paragraph_lines: List[str] = []
@@ -235,6 +273,13 @@ def blocks(book: Book, text: str) -> List[Tuple[str, str]]:
 
     def flush() -> None:
         if not paragraph_lines:
+            return
+        if is_verse(paragraph_lines, full):
+            verse = "\n".join(
+                re.sub(r"\s+", " ", piece).strip() for piece in paragraph_lines
+            )
+            result.append(("verse", verse))
+            paragraph_lines.clear()
             return
         separator = "" if book.language == "zh" else " "
         paragraph = separator.join(piece.strip() for piece in paragraph_lines)
@@ -257,7 +302,8 @@ def blocks(book: Book, text: str) -> List[Tuple[str, str]]:
         elif not line:
             flush()
         else:
-            paragraph_lines.append(line)
+            # Indentation is kept until flush: it is how verse is recognised.
+            paragraph_lines.append(raw_line.rstrip())
     flush()
 
     if chapter_index < 2:
@@ -267,6 +313,19 @@ def blocks(book: Book, text: str) -> List[Tuple[str, str]]:
             )
         )
     return result
+
+
+def verse_style(body: ParagraphStyle) -> ParagraphStyle:
+    """Lines as written, set in from the prose and never justified."""
+    return ParagraphStyle(
+        body.name + "-verse",
+        parent=body,
+        alignment=0,
+        firstLineIndent=0,
+        leftIndent=42,
+        spaceBefore=4,
+        spaceAfter=10,
+    )
 
 
 def styles(book: Book) -> Tuple[ParagraphStyle, ParagraphStyle, ParagraphStyle]:
@@ -361,7 +420,13 @@ def render(book: Book, source_path: Path, output_path: Path) -> None:
         ),
         PageBreak(),
     ]
+    verse = verse_style(body_style)
     for kind, value in content:
+        if kind == "verse":
+            story.append(
+                Paragraph("<br/>".join(html.escape(line) for line in value.split("\n")), verse)
+            )
+            continue
         style = heading_style if kind == "heading" else body_style
         paragraph = Paragraph(html.escape(value), style)
         if kind == "heading":
