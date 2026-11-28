@@ -87,8 +87,12 @@ def _substantial(text: str) -> bool:
 _MID_SENTENCE = re.compile(r"(?:[\w,，、]|,[”’\"'])$")
 #: A paragraph opening in lower case is the rest of the one before it.
 _CONTINUES = re.compile(r"^[a-z]")
-#: "CHAPTER II." / "Book 3:" — the label in front of a chapter's own name.
-_CHAPTER_LABEL = re.compile(r"^(?:chapter|book|part)\s+[\w]+[.:]?\s+", re.IGNORECASE)
+#: "CHAPTER II." / "Book 3:" / "Stave IV:" / a bare "IX." — the label in
+#: front of a chapter's own name.
+_CHAPTER_LABEL = re.compile(
+    r"^(?:(?:chapter|book|part|stave)\s+(?:[ivxlcdm]+|\d+)[.:]?|(?:[ivxlcdm]+|\d+)[.:])\s+",
+    re.IGNORECASE,
+)
 
 
 def _strip_title_prefix(text: str, title: str) -> str:
@@ -101,11 +105,21 @@ def _strip_title_prefix(text: str, title: str) -> str:
     for candidate in (whole, _CHAPTER_LABEL.sub("", whole)):
         if len(candidate) < 6:
             continue
-        if text.lower().startswith(candidate.lower()):
+        if _fold(text).startswith(_fold(candidate)):
             rest = text[len(candidate) :].lstrip(" .—-–:　")
             if rest:
                 return rest
     return text
+
+
+# Typographic quotes fold to plain ones for comparison: a book's outline and
+# its printed text routinely disagree ("Queen's" over "Queen’s"). One
+# character for one, so positions in the folded string hold in the original.
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
+
+
+def _fold(text: str) -> str:
+    return text.translate(_QUOTES).lower()
 
 
 def _is_heading(paragraph: str, title: str) -> bool:
@@ -115,8 +129,8 @@ def _is_heading(paragraph: str, title: str) -> bool:
     twice — "CHAPTER I. Down the Rabbit-Hole", then "Down the Rabbit-Hole" —
     so any short paragraph contained in the title counts.
     """
-    flat = _flatten(paragraph).lower().strip(" .—-–:　")
-    whole = _flatten(title).lower()
+    flat = _fold(_flatten(paragraph)).strip(" .—-–:　")
+    whole = _fold(_flatten(title))
     return bool(flat) and len(flat) <= len(whole) and flat in whole
 
 
