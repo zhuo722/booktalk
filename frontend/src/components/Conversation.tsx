@@ -396,7 +396,6 @@ function ExchangeView({
 interface ConversationProps {
   thread: Exchange[];
   book: BookSummary;
-  chapterCount: number | null;
   /** Chapter titles in order, for suggestions that name a real chapter. */
   chapterTitles: string[];
   speakingExchangeId: string | null;
@@ -412,7 +411,6 @@ export function Conversation({
   onOpenChapter,
   thread,
   book,
-  chapterCount,
   chapterTitles,
   speakingExchangeId,
   audioQueue,
@@ -424,17 +422,6 @@ export function Conversation({
     return (
       <div className="studio__body studio__body--center">
         <section className="starter" aria-label="Suggested questions">
-          <div className="ready-card">
-            <span className="ready-card__check" aria-hidden="true">
-              <IconCheck size={13} />
-            </span>
-            <span className="ready-card__text">Indexed and ready</span>
-            <span className="ready-card__meta">
-              {chapterCount !== null && `${chapterCount} ch · `}
-              {book.pages} pp
-            </span>
-          </div>
-
           <h2 className="starter__title">Ask this book something</h2>
           <p className="starter__lead">
             Answers come only from its pages — spoken aloud, with chapter and

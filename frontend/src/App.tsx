@@ -161,7 +161,6 @@ export default function App() {
         <Conversation
           thread={thread}
           book={activeBook}
-          chapterCount={library.tocs[activeBookId]?.chapters.length ?? null}
           chapterTitles={
             library.tocs[activeBookId]?.chapters.map((c) => c.title) ?? []
           }
