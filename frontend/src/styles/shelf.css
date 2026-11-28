@@ -485,19 +485,19 @@
   scale: 0.985;
 }
 
-/* ---- Opening: the board swings back on the spine ------------------ */
+/* ---- Opening: the book turns to face you and leaves the shelf ----- */
 
+/* It stays closed: the reader receives a closed volume and lifts the
+   chapter page out of it, so swinging the board open here only to cut back
+   to a closed cover read as a jump. */
 .shelf-row--opening .book3d__body {
-  transform: scale(1.1) rotateX(2deg) rotateY(-6deg);
-  transition: transform 460ms cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-
-.shelf-row--opening .book3d__front {
-  transform: translateZ(calc(var(--bd) / 2)) rotateY(-162deg);
+  transform: scale(1.08) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .shelf-row--opening .book3d__shadow {
-  opacity: 0;
+  opacity: 0.4;
+  transform: scale(1.12);
 }
 
 .shelf-row--opening .shelf-row__scene {
