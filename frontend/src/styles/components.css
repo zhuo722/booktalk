@@ -520,41 +520,7 @@
   width: min(38rem, 100%);
 }
 
-.ready-card {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: 0.5rem 1rem 0.5rem 0.5rem;
-  background: var(--card);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-card);
-  font-size: var(--text-13);
-}
-
-.ready-card__check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--blue);
-  color: #fff;
-}
-
-.ready-card__text {
-  font-weight: 550;
-  color: var(--ink);
-}
-
-.ready-card__meta {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-
 .starter__title {
-  margin-top: var(--sp-7);
   font-size: var(--text-34);
   font-weight: 500;
   letter-spacing: var(--track-display);
