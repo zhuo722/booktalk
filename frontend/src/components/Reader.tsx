@@ -11,6 +11,9 @@ interface ReaderProps {
   toc: TocResponse | null;
   /** The book's rect on the shelf, for the flight in. Null after it lands. */
   flightFrom: DOMRect | null;
+  /** True while a view transition is still carrying the cover in: the page
+   * waits inside the book until it has landed. */
+  hold?: boolean;
   onLanded: () => void;
   onBack: () => void;
   /** True while the reader is being left, so its panels can go out. */
@@ -60,6 +63,7 @@ export function Reader({
   index,
   toc,
   flightFrom,
+  hold = false,
   onLanded,
   onBack,
   leaving,
@@ -121,6 +125,7 @@ export function Reader({
           onChapter={onChapter}
           toc={toc}
           from={flightFrom}
+          hold={hold}
           onArrived={onLanded}
         />
       )}

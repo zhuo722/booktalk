@@ -1,91 +1,85 @@
 /* ------------------------------------------------------------------ */
-/*  BookTalk design tokens — "Studio Light" (v3)                        */
+/*  BookTalk design tokens — "Bound" (v4)                               */
 /*                                                                      */
-/*  One light world. A cool canvas carrying two static pastel washes,    */
-/*  white cards with large radii and soft shadows, and frosted-glass     */
-/*  surfaces wherever chrome overlays content (header, rail, composer,   */
-/*  toasts, sheet). ONE decisive theme colour: blue. Coral is semantic   */
-/*  and recording-only. No dark surface exists anywhere in this system.  */
+/*  Paper, ink, and the book in front. There is no theme colour of the   */
+/*  app's own any more: the ground is a pale wash of the book's cloth    */
+/*  and the accent is its cloth (or, on a pale cloth, its foil), written */
+/*  onto <html> at runtime — by the shelf as it scrolls from one book to */
+/*  the next, and by the reader for the book that is open. Both screens  */
+/*  therefore stand on the same colour, so moving between them never     */
+/*  changes the room, only what is in it.                                */
 /*                                                                      */
-/*  Every pairing is verified against WCAG: body/placeholder ≥4.5:1,     */
-/*  large and graphic ≥3:1. Ratios noted inline; glass is measured both  */
-/*  blurred (0.72 over the washed canvas) and with the @supports         */
-/*  fallback (solid 0.92 white).                                         */
+/*  Two typefaces: Literata for everything a reader reads (titles,       */
+/*  headings, prose, questions), Instrument Sans for everything a reader */
+/*  operates (labels, counts, buttons). Numerals are tabular everywhere. */
+/*                                                                      */
+/*  Contrast, measured on every one of the twelve bindings' washes       */
+/*  (cover.ts, held by cover.test.ts): accent text ≥4.8:1, paper text on */
+/*  an accent fill ≥5.3:1, --ink-soft ≥5.8:1, --ink ≥13.5:1.             */
 /* ------------------------------------------------------------------ */
 
 :root {
-  /* --- Canvas ------------------------------------------------------ */
-  --canvas: #e9ebf2; /* page ground — ink 14.6:1, ink-soft 4.9:1        */
+  /* --- The book in front (overwritten at runtime, see lib/theme.ts) -- */
+  --ground: #f2efe7; /* the room: a pale wash of the cloth              */
+  --accent: #24423a; /* the cloth, or the foil on a pale cloth          */
+  --accent-ink: #fbf8f1; /* type on an accent fill                      */
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--ground));
+  --accent-deep: color-mix(in srgb, var(--accent) 80%, #000); /* hover   */
 
-  /* Two static ambient washes on <body>, so the glass surfaces frost   */
-  /* over colour instead of over flat gray. The brief's ~8% warm /      */
-  /* ~10% cool is the wash's strength across the canvas as a whole;     */
-  /* these are radial and fall off to nothing, so the core sits at      */
-  /* about double for the mean to land there — and at 8% in the core    */
-  /* the wash disappears entirely under 0.72 glass, which is the one    */
-  /* job the glows have. Measured at the cores: --ink-soft on canvas    */
-  /* 4.78:1 warm, 4.67:1 cool (floor 4.5). The cores sit outside the    */
-  /* viewport and the two falloffs never meet. Static — operate.md      */
-  /* bans ambient motion.                                               */
-  --canvas-glow-a: radial-gradient(
-    46rem 36rem at 2% -8%,
-    rgba(255, 217, 199, 0.16) 0%,
-    rgba(255, 217, 199, 0.15) 32%,
-    rgba(255, 217, 199, 0) 72%
-  );
-  --canvas-glow-b: radial-gradient(
-    52rem 42rem at 100% 106%,
-    rgba(191, 216, 255, 0.2) 0%,
-    rgba(191, 216, 255, 0.19) 32%,
-    rgba(191, 216, 255, 0) 74%
-  );
+  /* --- Paper and ink ------------------------------------------------ */
+  --canvas: var(--ground);
+  --canvas-glow-a: none; /* the ambient washes are retired: the ground   */
+  --canvas-glow-b: none; /* is the book's own colour now                */
+  --card: #fbf9f4; /* paper — every surface that carries type           */
+  --ink: #1d1b18;
+  --ink-soft: #5b554d;
+  --line: rgba(29, 27, 24, 0.12);
+  --line-strong: rgba(29, 27, 24, 0.22);
+  --line-glass: rgba(29, 27, 24, 0.1);
 
-  --card: #ffffff; /* every content surface                             */
-  --ink: #171a20; /* primary text — 17.4:1 card, 14.6:1 canvas          */
-  --ink-soft: #5f6672; /* secondary — 5.8:1 card, 4.9:1 canvas,         */
-  /* 4.7:1 at the coolest point of the ambient wash                      */
-  --line: #e2e5eb; /* hairlines on white                                */
-  --line-strong: #ccd2dc; /* non-structural borders and inert tracks    */
-  --line-glass: rgba(226, 229, 235, 0.6); /* the header's bottom hair   */
+  /* --- Veils: chrome that overlays content takes the ground's colour,  */
+  /* not white, so a bar over a green room is a green bar.               */
+  --glass: color-mix(in srgb, var(--ground) 80%, transparent);
+  --glass-solid: color-mix(in srgb, var(--ground) 95%, transparent);
+  --glass-blur: saturate(1.2) blur(16px);
+  --glass-line: rgba(255, 255, 255, 0.35);
 
-  /* --- Glass (overlay surfaces only, never inline decoration) ------- */
-  --glass: rgba(255, 255, 255, 0.72); /* ink 16.4:1, ink-soft 5.5:1 at  */
-  /* the worst point of the wash it sits over                            */
-  --glass-solid: rgba(255, 255, 255, 0.92); /* @supports fallback —     */
-  /* ink 17.2:1, ink-soft 5.7:1, so text holds with the blur off        */
-  --glass-blur: saturate(1.4) blur(18px);
-  --glass-line: rgba(255, 255, 255, 0.55); /* 1px lit top edge          */
-
-  /* --- The theme colour, used decisively --------------------------- */
-  --blue: #3d63f2; /* fills, rings, bars, waveform — white on it 4.9:1  */
-  --blue-deep: #2c4bd8; /* the family's text weight — 6.8:1 card,       */
-  /* 5.7:1 canvas, 5.5:1 on --blue-soft                                 */
-  --blue-soft: #dce7ff; /* selection wash and pills — ink 14.0:1        */
+  /* --- The old theme names, pointed at the book --------------------- */
+  /* Kept so every rule that asked for "the theme colour" now gets the   */
+  /* book's. They resolve on :root, which is where the theme is written. */
+  --blue: var(--accent);
+  --blue-deep: var(--accent-deep);
+  --blue-soft: var(--accent-soft);
 
   /* --- Live (recording only; never decorative) --------------------- */
-  --live: #f0604d; /* coral graphics: rings, input waveform             */
-  --live-strong: #d93c23; /* filled recording control — white 4.5:1     */
-  --live-ink: #b8301e; /* coral text on white — 6.0:1                   */
+  --live: #e0563f;
+  --live-strong: #c73d24;
+  --live-ink: #a8321d;
 
-  /* --- Pastel gradient families ------------------------------------ */
-  /* Stat tiles use these two directly; book covers hash a hue inside   */
-  /* the same warm/cool bands. --ink is ≥9.6:1 on every stop of every   */
-  /* member the hash can produce (white would be ≤2.6:1), so the tile   */
-  /* letter and the tile numerals are ink at every hue.                 */
-  --grad-warm: linear-gradient(135deg, #ffd9c7, #f6b9d2);
-  --grad-cool: linear-gradient(135deg, #bfd8ff, #a3e7db);
+  /* --- Tints for the ingest tiles and the empty shelf ---------------- */
+  --grad-warm: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 8%, var(--card)),
+    color-mix(in srgb, var(--accent) 16%, var(--card))
+  );
+  --grad-cool: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 4%, var(--card)),
+    color-mix(in srgb, var(--accent) 12%, var(--card))
+  );
 
   /* --- Feedback ---------------------------------------------------- */
-  --err: #b3402f; /* 4.8:1 on --err-bg, 5.7:1 on card                   */
-  --err-bg: #fbe9e4;
+  --err: #a8321d;
+  --err-bg: #f8e6df;
 
   /* --- Type -------------------------------------------------------- */
   --font-serif: "Literata Variable", "Noto Serif SC", "Iowan Old Style", Georgia,
     "Songti SC", serif;
   --font-sans: "Instrument Sans Variable", "Helvetica Neue", "Segoe UI",
-    sans-serif;
-  --font-mono: "Spline Sans Mono Variable", ui-monospace, "SF Mono", Menlo,
-    monospace;
+    "PingFang SC", sans-serif;
+  /* Labels and counts are set in the sans with tabular figures; the third
+     face (a monospace) is gone. The name stays for the rules that use it. */
+  --font-mono: var(--font-sans);
 
   /* Fixed rem scale — 12 / 13 / 15 / 17 / 20 / 26 / 34 / 44 */
   --text-12: 0.75rem;
@@ -97,12 +91,17 @@
   --text-34: 2.125rem;
   --text-44: 2.75rem;
 
-  --leading-snug: 1.32;
+  --leading-snug: 1.3;
   --leading-ui: 1.45;
   --leading-prose: 1.7;
 
-  --track-caps: 0.09em; /* caps-mono micro labels */
-  --track-display: -0.022em; /* display lines (floor is -0.04em)      */
+  /* One weight for display type, one for headings: the optical-size axis
+     does the rest (large sizes draw the display cut, small the text cut). */
+  --weight-display: 400;
+  --weight-heading: 500;
+
+  --track-caps: 0.08em; /* small uppercase labels */
+  --track-display: -0.018em; /* display lines (floor is -0.04em)       */
 
   /* --- Space (4px base) -------------------------------------------- */
   --sp-1: 0.25rem;
@@ -122,46 +121,45 @@
   --control-h: 3.25rem;
 
   /* --- Shape ------------------------------------------------------- */
-  --radius-card: 20px;
-  --radius-inner: 12px;
+  --radius-card: 16px;
+  --radius-inner: 10px;
   --radius-cover: 8px; /* the book cover tile */
   --radius-pill: 999px;
 
-  /* --- Depth — offset + blur, one light source (above) ------------- */
-  --shadow-sm: 0 2px 6px rgba(23, 26, 32, 0.06);
-  --shadow-card: 0 8px 28px rgba(23, 26, 32, 0.07);
-  --shadow-lift: 0 14px 36px rgba(23, 26, 32, 0.12);
+  /* --- Depth — warm, one light source (above) ----------------------- */
+  --shadow-sm: 0 1px 3px rgba(40, 30, 20, 0.08);
+  --shadow-card: 0 6px 22px rgba(40, 30, 20, 0.08);
+  --shadow-lift: 0 12px 32px rgba(40, 30, 20, 0.13);
 
   /* The shelf's volumes sit ON the ground rather than floating over it, so
      they take a contact shadow under the cast one. Both are drawn inside the
      tilted plane, which is the table — same light source, from above. */
   --shadow-ground:
-    0 3px 7px rgba(23, 26, 32, 0.1), 0 18px 30px rgba(23, 26, 32, 0.14);
+    0 3px 7px rgba(40, 30, 20, 0.12), 0 18px 30px rgba(40, 30, 20, 0.16);
   --shadow-ground-lift:
-    0 5px 10px rgba(23, 26, 32, 0.12), 0 28px 46px rgba(23, 26, 32, 0.2);
+    0 5px 10px rgba(40, 30, 20, 0.14), 0 28px 46px rgba(40, 30, 20, 0.22);
 
   /* --- The shelf (landing screen) ---------------------------------- */
   --shelf-pad: 64px; /* the header's side margin, shared with the reader */
   --page-cream: #fbf8f1; /* cut paper, never a tint of the cloth */
 
   /* --- Inert position marks ---------------------------------------- */
-  /* A mark that only reports where you are, but is still a control: the
-     scrollbar thumb and the shelf's tick rail. Both clear 3:1 rather than
-     settling for the platform's ~1.5:1 default — 3.1:1 on canvas, 3.6:1 on
-     card. --line-strong (1.28:1 on canvas) is for genuinely inert tracks. */
-  --mark-inert: #7c8798;
+  --mark-inert: #857d72;
 
   /* --- Browser surfaces -------------------------------------------- */
-  /* The thumb reads as a 4px slate stroke because of the 3px transparent
-     border below. */
   --scroll-thumb: var(--mark-inert);
-  --scroll-thumb-hover: #5f6a7c;
+  --scroll-thumb-hover: #5b554d;
 
-  /* --- Motion — state-conveying, exponential ease-out -------------- */
+  /* --- Motion ------------------------------------------------------ */
+  /* State: short and exponential. Movement: one longer curve shared by
+     everything that travels between the two screens, so the cover, the
+     title and the room arrive on the same beat. */
   --t-fast: 120ms;
   --t: 180ms;
   --t-slow: 240ms;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-move: 620ms;
+  --ease-move: cubic-bezier(0.22, 0.8, 0.12, 1);
 
   /* --- Layers ------------------------------------------------------ */
   --z-chrome: 20; /* sticky header and the composer dock */

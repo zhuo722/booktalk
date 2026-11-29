@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CitedPassage } from "./lib/types";
 import { Tooltip } from "radix-ui";
 import { AudioQueue } from "./lib/audioQueue";
 import { getHealth } from "./lib/api";
 import { languageOf, primeLocalVoice } from "./lib/localVoice";
+import { applyRoom } from "./lib/theme";
+import { canCross, cross } from "./lib/viewTransition";
+import { jacketFor, themeOf } from "./components/cover";
 import { useChat } from "./hooks/useChat";
 import { isIngesting, useLibrary } from "./hooks/useLibrary";
 import { Composer } from "./components/Composer";
@@ -90,10 +92,24 @@ export default function App() {
   // Where the shelf was left, so returning lands on the same row rather
   // than at the top of the stack.
   const shelfScrollRef = useRef(0);
+  // True while the book is still crossing into the reader: the chapter page
+  // waits for the cover to land before it lifts out of it.
+  const [arriving, setArriving] = useState(false);
   const openBook = useCallback(
     (bookId: string, from?: DOMRect | null) => {
       const shelf = document.querySelector(".shelf");
       shelfScrollRef.current = shelf ? shelf.scrollTop : 0;
+      if (canCross()) {
+        // The browser carries the cover, the title and the wordmark across;
+        // the reader renders at once underneath and the room stays put.
+        setArriving(true);
+        void cross("open", () => {
+          selectBook(bookId);
+          setFlightFrom(null);
+          setView("chat");
+        }).then(() => setArriving(false));
+        return;
+      }
       selectBook(bookId);
       setFlightFrom(from ?? null);
       setView("chat");
@@ -103,9 +119,11 @@ export default function App() {
 
   // Where the cover is standing when the reader is left, so the shelf can
   // fly the same object back into its row instead of cutting to a list.
+  // The rect is only needed by the hand-made flight; a view transition knows
+  // where the cover was on its own.
   const [returnFlight, setReturnFlight] = useState<{
     bookId: string;
-    rect: DOMRect;
+    rect: DOMRect | null;
   } | null>(null);
 
   const [leavingReader, setLeavingReader] = useState(false);
@@ -117,8 +135,16 @@ export default function App() {
 
   const backToShelf = useCallback(() => {
     chatRef.current.stopAll();
-    const cover = document.querySelector(".tome__block");
     const id = activeBookIdRef.current;
+    if (canCross()) {
+      void cross("back", () => {
+        setReturnFlight(id ? { bookId: id, rect: null } : null);
+        setFlightFrom(null);
+        setView("shelf");
+      }).then(() => setReturnFlight(null));
+      return;
+    }
+    const cover = document.querySelector(".tome__block");
     setReturnFlight(
       cover && id ? { bookId: id, rect: cover.getBoundingClientRect() } : null,
     );
@@ -140,6 +166,14 @@ export default function App() {
 
   const ready = activeBook?.status === "ready";
   const thread = activeBookId ? (chat.threads[activeBookId] ?? []) : [];
+  const activeIndex = library.books.findIndex((b) => b.book_id === activeBookId);
+
+  // The open book's room. A layout effect, so that inside a view transition
+  // the reader is captured already standing on its book's colour.
+  useLayoutEffect(() => {
+    if (view !== "chat" || !activeBook) return;
+    applyRoom(themeOf(jacketFor(activeBook.title, activeIndex)));
+  }, [view, activeBook, activeIndex]);
 
   const ask = useCallback(
     (question: string, via: "voice" | "text") => {
@@ -179,26 +213,13 @@ export default function App() {
     }
   }
 
-  /* Three colour fields drifting behind both screens. The shelf runs them at
-     full strength; the reader turns them down to the calm wash the reading
-     surface is designed on, so moving between the screens is a change of
-     attention rather than a change of place. */
-  const ground = (
-    <div
-      className="app-ground"
-      style={{ "--ground-strength": view === "shelf" ? 1 : 0.28 } as CSSProperties}
-      aria-hidden="true"
-    >
-      <span />
-      <span />
-      <span />
-    </div>
-  );
+  /* There is no ground layer any more: the page itself is the colour of the
+     book in front (lib/theme.ts), on both screens, so moving between them is
+     a change of attention rather than a change of place. */
 
   if (view === "shelf") {
     return (
       <Tooltip.Provider delayDuration={350}>
-        {ground}
         {/* The reader on its way out, above the shelf that is already
             bringing the book home. It is scenery at this point: no pointer,
             no book panel — that object is on the shelf now. */}
@@ -236,12 +257,12 @@ export default function App() {
 
   return (
     <Tooltip.Provider delayDuration={350}>
-      {ground}
       <Reader
         book={activeBook}
-        index={library.books.findIndex((b) => b.book_id === activeBookId)}
+        index={activeIndex}
         toc={activeBookId ? (library.tocs[activeBookId] ?? null) : null}
         flightFrom={flightFrom}
+        hold={arriving}
         leaving={leavingReader}
         cited={cited}
         onChapter={() => setCited(null)}

@@ -1,5 +1,29 @@
 # BookTalk design brief v3 — "Studio Light"
 
+> **Revision v4 — "Bound" (2026-11).** What changed, and why. The rest of this brief is
+> kept as the record of v3; where the two disagree, this note wins.
+>
+> - **The book sets the colour.** There is no theme colour of the app's own. The ground
+>   is the wash of the cloth of the book in front and the accent is that cloth (or its
+>   foil, on a pale cloth) — written onto `<html>` by `lib/theme.ts`: by the shelf as it
+>   scrolls (gliding between two books' colours) and by the reader for the open book.
+>   `--blue*` and `--canvas` still exist and now point at `--accent` and `--ground`.
+>   The three drifting colour fields and the two ambient washes are gone: unrelated
+>   pastels over every screen were the main reason the screens felt disjointed.
+>   Contrast is held per binding by `cover.test.ts` (accent on ground ≥4.5:1, paper type
+>   on accent ≥4.5:1, ink-soft on ground ≥4.5:1).
+> - **Two typefaces.** Literata (with its optical-size axis) for everything read;
+>   Instrument Sans with tabular figures for everything operated. Spline Sans Mono is
+>   retired (`--font-mono` points at the sans). Display type at weight 400, headings 500.
+> - **Fewer surfaces.** Shelf scenes are full-bleed instead of rounded cards on a canvas;
+>   the starter questions are ruled lines instead of floating pills; chips that only
+>   report (page counts) are labels.
+> - **One movement between the screens.** Where the browser supports View Transitions
+>   (`lib/viewTransition.ts`, `styles/crossing.css`), the cover, the book's title and the
+>   wordmark travel between shelf and reader while the rest dissolves with overlap — no
+>   blank frame, no change of background. The hand-made FLIP flight remains the fallback
+>   (no support, or reduced motion asked for).
+
 Third direction, per client feedback on v2: **no dark surfaces anywhere** — the dark
 shelf rail is retired. The whole app now follows the client's dashboard reference image:
 cool light canvas, floating white cards with large radii and very soft shadows, ONE

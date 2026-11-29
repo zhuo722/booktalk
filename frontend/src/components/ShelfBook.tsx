@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { BookSummary } from "../lib/types";
 import { isIngesting } from "../hooks/useLibrary";
@@ -6,6 +7,7 @@ import { STAGE_LABELS } from "./stages";
 import { Book3D, Motif, jacketStyle, useJacket } from "./BookCover";
 import { IconCheck, IconClose, IconPlus, IconTrash } from "./Icons";
 import { Tip } from "./Tip";
+import { canCross } from "../lib/viewTransition";
 
 /**
  * One scene on the shelf: a wash of the book's own cloth with its motif drawn
@@ -36,8 +38,12 @@ function reducedMotion(): boolean {
 interface ShelfBookProps {
   book: BookSummary;
   index: number;
-  /** Where this book's cover was in the reader, when returning from it. */
+  /** Where this book's cover was in the reader, when the shelf flies it back
+   * by hand (no view transition). */
   returnFrom: DOMRect | null;
+  /** This is the book coming home from the reader: inside a view transition
+   * its front board is the object the browser carries back. */
+  returning?: boolean;
   onReturned: () => void;
   /** Put the shelf back where it was left, before this row is measured. */
   onBeforeMeasure: () => void;
@@ -53,6 +59,7 @@ export function ShelfBook({
   book,
   index,
   returnFrom,
+  returning = false,
   onReturned,
   onBeforeMeasure,
   chapterCount,
@@ -62,6 +69,9 @@ export function ShelfBook({
 }: ShelfBookProps) {
   const [confirming, setConfirming] = useState(false);
   const [opening, setOpening] = useState(false);
+  // The board has left (a view transition is carrying it): the rest of the
+  // volume must not be photographed standing here without it.
+  const [lifted, setLifted] = useState(false);
   const stageRef = useRef<HTMLSpanElement>(null);
   const rowEl = useRef<HTMLLIElement | null>(null);
   const jacket = useJacket(book.title, index);
@@ -132,7 +142,13 @@ export function ShelfBook({
     const handOver = () => {
       // The cover, square to the reader by now: the flight carries it on.
       const block = button.querySelector(".book3d__front");
-      onOpen(block ? block.getBoundingClientRect() : null);
+      const rect = block ? block.getBoundingClientRect() : null;
+      // When the browser carries the board away, what was under it must not
+      // be left standing on the shelf: the first page and the page block
+      // would show as a blank sheet where the book had been. Committed now,
+      // so the screen the transition photographs already has it.
+      if (canCross()) flushSync(() => setLifted(true));
+      onOpen(rect);
     };
     if (reducedMotion()) handOver();
     else window.setTimeout(handOver, OPEN_MS);
@@ -143,6 +159,8 @@ export function ShelfBook({
       className={[
         "shelf-row",
         opening && "shelf-row--opening",
+        lifted && "shelf-row--lifted",
+        returning && "shelf-row--returning",
         ingesting && "shelf-row--working",
         failed && "shelf-row--failed",
       ]

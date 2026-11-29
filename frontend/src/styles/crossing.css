@@ -1,0 +1,176 @@
+/* ================================================================== */
+/*  Crossing between the shelf and the reader                          */
+/*                                                                     */
+/*  lib/viewTransition.ts swaps the screens inside a view transition.  */
+/*  Three objects carry a name on both screens and travel: the cover    */
+/*  (tome), the book's title and the wordmark. Everything else belongs  */
+/*  to one screen only and either dissolves (root) or enters and leaves */
+/*  from its own side (talk, pager, shelf-bar). The room's colour is    */
+/*  the same on both screens, so nothing in the background moves at all.*/
+/*                                                                     */
+/*  One clock for everything that travels: --t-move on --ease-move.     */
+/* ================================================================== */
+
+::view-transition-group(*) {
+  animation-duration: var(--t-move);
+  animation-timing-function: var(--ease-move);
+}
+
+/* The screens dissolve into each other with overlap — the outgoing one is
+   not gone before the incoming one has begun — so there is never a frame
+   with only the ground showing. */
+::view-transition-old(root) {
+  animation: 280ms cubic-bezier(0.4, 0, 1, 1) both cross-out;
+}
+
+::view-transition-new(root) {
+  animation: 460ms 70ms var(--ease-move) both cross-in;
+}
+
+/* The cover rides above everything else for the whole flight. Both ends
+   have the board's proportions, so the two pictures are laid on the same
+   box and simply dissolve into each other on the way. */
+::view-transition-group(tome) {
+  z-index: 3;
+  animation-duration: 680ms;
+}
+
+::view-transition-old(tome),
+::view-transition-new(tome) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  animation-duration: 680ms;
+  animation-timing-function: linear;
+}
+
+/* The title: the shelf's display line becomes the reader's header line.
+   Kept to its own proportions rather than stretched to the box. */
+::view-transition-group(book-title) {
+  z-index: 2;
+}
+
+::view-transition-old(book-title),
+::view-transition-new(book-title) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation-timing-function: linear;
+}
+
+/* The two ends of the cover and of the title are set differently (a
+   display line and a header line; a board and a smaller board), so a
+   dissolve across the whole flight shows two titles at once. The picture
+   it left with carries the flight; the one it lands as takes over only in
+   the last third, when the two are nearly the same size. */
+::view-transition-old(tome),
+::view-transition-old(book-title) {
+  animation-name: carry-out;
+}
+
+::view-transition-new(tome),
+::view-transition-new(book-title) {
+  animation-name: carry-in;
+}
+
+@keyframes carry-out {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes carry-in {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+::view-transition-group(brand) {
+  z-index: 2;
+}
+
+/* The conversation comes in from the right as the cover goes left, and
+   goes back out the same way. */
+::view-transition-new(talk):only-child {
+  animation: 520ms 60ms var(--ease-move) both talk-in;
+}
+
+::view-transition-old(talk):only-child {
+  animation: 240ms cubic-bezier(0.4, 0, 1, 1) both talk-out;
+}
+
+/* The two control rows rise into place and drop away. */
+::view-transition-new(pager):only-child,
+::view-transition-new(shelf-bar):only-child {
+  animation: 480ms 110ms var(--ease-move) both rise-in;
+}
+
+::view-transition-old(pager):only-child,
+::view-transition-old(shelf-bar):only-child {
+  animation: 220ms cubic-bezier(0.4, 0, 1, 1) both drop-out;
+}
+
+@keyframes cross-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cross-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes talk-in {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+
+@keyframes talk-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes drop-out {
+  to {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* A frosted bar photographed mid-crossing frosts the other screen's
+   picture behind it; while the screens change it is simply opaque. */
+html[data-crossing] .shelf-bar,
+html[data-crossing] .pager {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-solid);
+}
+
+/* In the reader the cover's title is let go once the page is out (the
+   header carries it). Going home, the board is photographed whole again,
+   so it flies back wearing its title rather than picking it up on landing. */
+html[data-crossing="back"] .tome__cover .cover__type {
+  opacity: 1;
+  transition: none;
+}
