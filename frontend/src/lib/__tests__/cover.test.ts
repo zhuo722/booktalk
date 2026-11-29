@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { hashString, jacketFor, motifShapes } from "../../components/cover";
+import {
+  hashString,
+  jacketFor,
+  mixHex,
+  mixTheme,
+  motifShapes,
+  themeOf,
+} from "../../components/cover";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -41,6 +48,29 @@ describe("jackets", () => {
     expect(a).toEqual(b);
     expect(motifShapes(a.motif, a.seed)).toEqual(motifShapes(b.motif, b.seed));
     expect(hashString("呐喊")).not.toBe(hashString("朝花夕拾"));
+  });
+
+  it("lends every book a room its accent and its type read in", () => {
+    for (const j of jackets) {
+      const room = themeOf(j);
+      // Accent text (links, the active chapter) on the ground…
+      expect(contrast(room.accent, room.ground)).toBeGreaterThanOrEqual(4.5);
+      // …paper type on an accent fill (buttons, the mic)…
+      expect(contrast(room.accentInk, room.accent)).toBeGreaterThanOrEqual(4.5);
+      // …and the app's own inks on the ground.
+      expect(contrast("#5b554d", room.ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#1d1b18", room.ground)).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it("glides between two rooms in a straight line", () => {
+    expect(mixHex("#000000", "#ffffff", 0)).toBe("#000000");
+    expect(mixHex("#000000", "#ffffff", 1)).toBe("#ffffff");
+    expect(mixHex("#000000", "#ffffff", 0.5)).toBe("#808080");
+    const a = themeOf(jackets[0]);
+    const b = themeOf(jackets[1]);
+    expect(mixTheme(a, b, 0)).toEqual(a);
+    expect(mixTheme(a, b, 1).ground).toBe(b.ground);
   });
 
   it("draws every motif as non-empty path data", () => {

@@ -1,18 +1,24 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import type { BookSummary, TocResponse } from "../lib/types";
 import { HeroPanel } from "./Hero";
 import { ShelfAddRow, ShelfBook, ShelfGhostRow, metaLine } from "./ShelfBook";
 import { IconArrowRight, IconHelp, IconMark } from "./Icons";
-import { isCjk } from "./cover";
+import { isCjk, jacketFor, mixTheme, themeOf } from "./cover";
+import type { RoomTheme } from "./cover";
+import { applyRoom } from "../lib/theme";
+
+/** The room when no book is in front: paper and ink. */
+const PAPER: RoomTheme = { ground: "#f2efe7", accent: "#1d1b18", accentInk: "#fbf8f1" };
 
 interface ShelfProps {
   books: BookSummary[];
   loaded: boolean;
   tocs: Record<string, TocResponse>;
   onOpen: (bookId: string, from: DOMRect | null) => void;
-  /** The cover's rect in the reader, for the book's flight back to its row. */
-  returnFlight: { bookId: string; rect: DOMRect } | null;
+  /** The book coming home from the reader — with the cover's rect there when
+   * the shelf flies it back by hand, without one inside a view transition. */
+  returnFlight: { bookId: string; rect: DOMRect | null } | null;
   onReturned: () => void;
   /** Where the shelf was scrolled to when it was left. */
   initialScroll: number;
@@ -107,13 +113,20 @@ export function Shelf({
   const titleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeRef = useRef(0);
+  // Each book's room, in shelf order: the page takes on the colour of the
+  // book in front and glides to the next one's as the shelf scrolls.
+  const rooms = useMemo(
+    () => books.map((b, i) => themeOf(jacketFor(b.title, i))),
+    [books],
+  );
 
-  // One frame of the procession: pose every row, slide the title track, and
-  // report which book is in front.
+  // One frame of the procession: pose every row, slide the title track,
+  // tint the room, and report which book is in front.
   useLayoutEffect(() => {
     const port = scrollRef.current;
     rowRefs.current.length = books.length;
     titleRefs.current.length = books.length;
+    if (books.length === 0) applyRoom(PAPER);
     if (!port || books.length === 0) return;
     const still = prefersReducedMotion();
 
@@ -163,6 +176,12 @@ export function Shelf({
         frac = clamp(best + (mid - centers[best]) / span, 0, centers.length - 1);
       }
 
+      {
+        const lo = Math.floor(frac);
+        const hi = Math.min(rooms.length - 1, lo + 1);
+        if (rooms[lo] && rooms[hi]) applyRoom(mixTheme(rooms[lo], rooms[hi], frac - lo));
+      }
+
       const track = trackRef.current;
       if (track) {
         const lo = Math.floor(frac);
@@ -200,7 +219,7 @@ export function Shelf({
       port.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [books.length, books]);
+  }, [books.length, books, rooms]);
 
   const goTo = useCallback((index: number) => {
     rowRefs.current[index]?.scrollIntoView({
@@ -307,6 +326,7 @@ export function Shelf({
               returnFrom={
                 returnFlight?.bookId === book.book_id ? returnFlight.rect : null
               }
+              returning={returnFlight?.bookId === book.book_id}
               onBeforeMeasure={restoreScroll}
               onReturned={onReturned}
               onOpen={(from) => onOpen(book.book_id, from)}

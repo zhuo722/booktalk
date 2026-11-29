@@ -17,6 +17,9 @@ interface BookPanelProps {
   toc: TocResponse | null;
   /** Where the book was on the shelf, so it can fly from there. */
   from: DOMRect | null;
+  /** The browser is still carrying the cover in (a view transition): keep
+   * the page inside the book until it lands. */
+  hold?: boolean;
   onArrived: () => void;
   /** A passage the reader asked to see, or null for the chapter's opening. */
   cited: CitedPassage | null;
@@ -43,6 +46,7 @@ export function BookPanel({
   index,
   toc,
   from,
+  hold = false,
   onArrived,
   cited,
   onChapter,
@@ -161,7 +165,7 @@ export function BookPanel({
     <section className="reader__book" aria-label={`${book.title}, chapters`}>
       <div className="stage">
         <div
-          className={landed ? "tome tome--open" : "tome"}
+          className={landed && !hold ? "tome tome--open" : "tome"}
           ref={tomeRef}
           style={jacketStyle(jacket)}
         >
@@ -175,7 +179,7 @@ export function BookPanel({
             <span className="tome__pages" />
           </div>
 
-          {landed && chapter && (
+          {landed && !hold && chapter && (
             // Held back until the book has landed: the page is a child of the
             // flying element, so drawing it early sent a half-transparent
             // chapter drifting across the conversation. Keyed on the chapter,

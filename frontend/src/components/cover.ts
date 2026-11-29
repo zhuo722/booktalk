@@ -103,6 +103,56 @@ export function jacketFor(title: string, index: number): Jacket {
   return { ...binding, motif, seed };
 }
 
+// ---------------------------------------------------------------- the room
+
+/** WCAG relative luminance of a #rrggbb colour. */
+export function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The colours a book lends the screen it is in front of. */
+export interface RoomTheme {
+  /** The ground: the cloth washed out. */
+  ground: string;
+  /** Actions, links, the active chapter: the cloth itself, or — when the
+   * cloth is too pale to carry type — the foil stamped on it. */
+  accent: string;
+  /** Type on an accent fill. */
+  accentInk: string;
+}
+
+export function themeOf(jacket: Jacket): RoomTheme {
+  const accent = luminance(jacket.cloth) < 0.18 ? jacket.cloth : jacket.foil;
+  return { ground: jacket.wash, accent, accentInk: "#fbf8f1" };
+}
+
+/** A straight mix of two #rrggbb colours, t = 0 giving a and 1 giving b. */
+export function mixHex(a: string, b: string, t: number): string {
+  const k = Math.min(1, Math.max(0, t));
+  let out = "#";
+  for (const i of [1, 3, 5]) {
+    const x = parseInt(a.slice(i, i + 2), 16);
+    const y = parseInt(b.slice(i, i + 2), 16);
+    out += Math.round(x + (y - x) * k)
+      .toString(16)
+      .padStart(2, "0");
+  }
+  return out;
+}
+
+/** The room between two books, for the shelf's glide from one to the next. */
+export function mixTheme(a: RoomTheme, b: RoomTheme, t: number): RoomTheme {
+  return {
+    ground: mixHex(a.ground, b.ground, t),
+    accent: mixHex(a.accent, b.accent, t),
+    accentInk: a.accentInk,
+  };
+}
+
 /** True when a title should be set as Chinese: vertical on the spine, wider. */
 export function isCjk(text: string): boolean {
   return /[㐀-鿿豈-﫿]/.test(text);

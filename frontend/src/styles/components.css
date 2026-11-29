@@ -62,7 +62,7 @@
 .btn--primary {
   background: var(--blue);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(61, 99, 242, 0.28);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -266,16 +266,24 @@
   padding-inline: var(--gutter);
 }
 
+/* A label, not a chip: the same small uppercase line the shelf uses under
+   each book, so the two screens describe a book in one voice. */
 .studio__meta {
   margin-left: auto;
   flex-shrink: 0;
-  padding: 0.25rem 0.75rem;
-  border-radius: var(--radius-pill);
-  background: var(--card);
+  padding: 0.25rem 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-12);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
   color: var(--ink-soft);
+}
+
+.studio__meta--live,
+.studio__meta--err {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
 }
 
 .studio__meta--live {
@@ -522,7 +530,7 @@
 
 .starter__title {
   font-size: var(--text-34);
-  font-weight: 500;
+  font-weight: var(--weight-display);
   letter-spacing: var(--track-display);
 }
 
@@ -533,30 +541,30 @@
   color: var(--ink-soft);
 }
 
+/* The questions read as a list of lines, ruled like a contents page, not
+   as a stack of floating pills: there is one kind of surface on this
+   screen (the page) and these are not it. */
 .starter__list {
   margin-top: var(--sp-7);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  border-top: 1px solid var(--line);
 }
 
 .suggestion {
   position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
   width: 100%;
   text-align: left;
-  padding: var(--sp-4) var(--sp-6);
-  border-radius: var(--radius-pill);
-  background: var(--card);
-  box-shadow: var(--shadow-card);
+  padding: var(--sp-4) var(--sp-2) var(--sp-4) 0;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
   transition:
-    box-shadow var(--t) var(--ease),
-    transform var(--t) var(--ease);
+    color var(--t) var(--ease),
+    padding var(--t) var(--ease);
 }
 
 .suggestion__text {
@@ -569,10 +577,10 @@
 .suggestion__edge {
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--blue);
+  top: 50%;
+  width: var(--sp-3);
+  height: 1px;
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t) var(--ease);
@@ -580,7 +588,7 @@
 
 .suggestion svg {
   flex-shrink: 0;
-  color: var(--blue);
+  color: var(--accent);
   opacity: 0;
   transform: translateX(-6px);
   transition:
@@ -590,8 +598,8 @@
 
 .suggestion:hover,
 .suggestion:focus-visible {
-  box-shadow: var(--shadow-lift);
-  transform: translateY(-1px);
+  color: var(--accent-deep);
+  padding-left: var(--sp-5);
 }
 
 .suggestion:hover .suggestion__edge,
@@ -603,11 +611,6 @@
 .suggestion:focus-visible svg {
   opacity: 1;
   transform: none;
-}
-
-.suggestion:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-card);
 }
 
 /* ---- Thread ------------------------------------------------------- */
@@ -1213,7 +1216,7 @@
   align-items: center;
   gap: var(--sp-3);
   height: var(--control-h);
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   padding: 0 0.3125rem 0 var(--sp-5);
@@ -1224,13 +1227,13 @@
 }
 
 .composer__field:hover {
-  background: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
 }
 
 .composer__field:focus-within {
   background: var(--card);
   border-color: var(--blue);
-  box-shadow: 0 6px 20px rgba(61, 99, 242, 0.13);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .composer__input {
@@ -1327,7 +1330,7 @@
   border-radius: 50%;
   background: var(--blue);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(61, 99, 242, 0.28);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
   transition:
     background-color var(--t) var(--ease),
     box-shadow var(--t) var(--ease),
@@ -1722,89 +1725,15 @@
   box-shadow: none;
 }
 
-/* ---- The shelf's living ground ------------------------------------ */
-
-/* The landing screen breathes: three wide colour fields drifting over the
-   canvas, slowly enough to be felt rather than watched (40s+, no scroll
-   coupling). The reader turns them down to the calm wash the rest of the
-   app is designed on — that dimming is the transition between the two
-   screens, not decoration on top of it. */
-.app-ground {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--ground-strength, 1);
-  transition: opacity 900ms var(--ease);
-}
-
-.app-ground span {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  will-change: transform;
-}
-
-.app-ground span:nth-child(1) {
-  width: 46rem;
-  height: 38rem;
-  left: -12rem;
-  top: -10rem;
-  background: radial-gradient(circle, rgba(255, 196, 170, 0.5), transparent 68%);
-  animation: ground-drift-a 52s ease-in-out infinite alternate;
-}
-
-.app-ground span:nth-child(2) {
-  width: 52rem;
-  height: 44rem;
-  right: -16rem;
-  top: 18%;
-  background: radial-gradient(circle, rgba(168, 199, 255, 0.55), transparent 70%);
-  animation: ground-drift-b 64s ease-in-out infinite alternate;
-}
-
-.app-ground span:nth-child(3) {
-  width: 40rem;
-  height: 34rem;
-  left: 28%;
-  bottom: -14rem;
-  background: radial-gradient(circle, rgba(186, 236, 214, 0.45), transparent 70%);
-  animation: ground-drift-c 58s ease-in-out infinite alternate;
-}
-
-@keyframes ground-drift-a {
-  to {
-    transform: translate3d(7rem, 5rem, 0) scale(1.12);
-  }
-}
-
-@keyframes ground-drift-b {
-  to {
-    transform: translate3d(-9rem, -4rem, 0) scale(1.08);
-  }
-}
-
-@keyframes ground-drift-c {
-  to {
-    transform: translate3d(5rem, -7rem, 0) scale(1.14);
-  }
-}
-
-/* Screen content sits above the ground. The tick rail and the help button
-   are already positioned — fixed, both of them — and only need the layer;
-   giving them `position: relative` here took the rail off the left edge and
-   dropped it into the scroll flow, where it disappeared. */
+/* The drifting colour fields that used to sit behind both screens are gone:
+   the page itself is the colour of the book in front (lib/theme.ts), and
+   three unrelated pastels moving over it were the main reason the two
+   screens never looked like one product. */
 .reader__head,
 .reader__book,
 .reader__talk {
   position: relative;
   z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-ground span {
-    animation: none;
-  }
 }
 
 /* ================================================================== */
@@ -1907,7 +1836,7 @@
 .reader__title {
   font-family: var(--font-serif);
   font-size: var(--text-20);
-  font-weight: 560;
+  font-weight: var(--weight-heading);
   letter-spacing: var(--track-display);
   color: var(--ink);
   white-space: nowrap;
@@ -1954,13 +1883,19 @@
      the cover is a rotated rectangle, the page is a card. */
 }
 
+/* The board keeps the shelf book's proportions (1 : 1.46), so the cover
+   that crosses between the screens changes size but never shape — a
+   squashed title mid-flight was what gave the old hand-off away. */
 .tome__block {
   position: absolute;
   z-index: 0; /* the page is the subject; the book is what it came out of */
   left: 0;
-  top: 9%;
+  top: 50%;
   width: 13rem;
-  height: 74%;
+  height: auto;
+  aspect-ratio: 1 / 1.46;
+  max-height: 100%;
+  translate: 0 -50%;
 }
 
 .tome__cover {
@@ -2457,3 +2392,29 @@
   }
 }
 
+
+/* ---- What the browser carries across (see crossing.css) ------------ */
+
+/* The same three names the shelf gives its moving book (shelf.css): the
+   cover, the book's title and the wordmark land here; the conversation and
+   the chapter strip have names of their own so they can enter from their
+   sides instead of fading in place. */
+html.can-cross .tome__block {
+  view-transition-name: tome;
+}
+
+html.can-cross .reader__title {
+  view-transition-name: book-title;
+}
+
+html.can-cross .reader__head .brand {
+  view-transition-name: brand;
+}
+
+html.can-cross .reader__talk {
+  view-transition-name: talk;
+}
+
+html.can-cross .pager {
+  view-transition-name: pager;
+}

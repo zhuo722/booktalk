@@ -65,8 +65,8 @@
   background: linear-gradient(
     to bottom,
     var(--canvas) 0%,
-    rgba(233, 235, 242, 0.92) 62%,
-    rgba(233, 235, 242, 0) 100%
+    color-mix(in srgb, var(--ground) 92%, transparent) 62%,
+    color-mix(in srgb, var(--ground) 0%, transparent) 100%
   );
   -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
@@ -84,7 +84,7 @@
   --d: 1;
   font-family: var(--font-serif);
   font-size: clamp(1.75rem, 3.5vw, 3.25rem);
-  font-weight: 520;
+  font-weight: var(--weight-display);
   line-height: 1.12;
   letter-spacing: var(--track-display);
   white-space: nowrap;
@@ -97,7 +97,7 @@
 }
 
 .shelf-titles__item--cjk {
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
 }
 
@@ -112,12 +112,15 @@
 
 /* ---- The stack of scenes ------------------------------------------ */
 
+/* Edge to edge and without gaps: the scenes are not cards on a page any
+   more, the page is the room the book in front makes (lib/theme.ts), so a
+   card edge would only draw a second room inside the first. */
 .shelf__stack {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-2) var(--shelf-pad) var(--sp-8);
+  gap: 0;
+  padding: 0 0 var(--sp-8);
   list-style: none;
 }
 
@@ -140,20 +143,18 @@
   --ty: 0;
   position: relative;
   height: var(--row-h);
-  border-radius: var(--radius-card);
   isolation: isolate;
 }
 
-/* The scene: the book's cloth washed out to a pale ground, and its motif
-   blown up behind it in the cloth's own colour, sharpening as the book
-   comes to the middle. */
+/* The scene: the book's motif blown up behind it in the cloth's own
+   colour, sharpening as the book comes to the middle. The wash it used to
+   paint is the page's ground now, shared by every scene and glided from
+   one book's colour to the next as the shelf scrolls. */
 .shelf-row__scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: inherit;
-  background: var(--j-wash);
-  box-shadow: inset 0 0 0 1px rgba(23, 26, 32, 0.04);
+  background: transparent;
 }
 
 .shelf-row__art {
@@ -513,8 +514,12 @@
   transition: opacity 160ms var(--ease);
 }
 
-/* Everything else steps out of the way while the book opens. */
-.shelf:has(.shelf-row--opening) .shelf-row:not(.shelf-row--opening) {
+/* Everything else steps out of the way while the book opens.
+   Only for the hand-made flight: where the browser carries the book across
+   (html.can-cross, see crossing.css), the wordmark and the title travel
+   with it and the rest dissolves into the reader, so nothing may be gone
+   before the crossing starts — that was the blank frame between screens. */
+html:not(.can-cross) .shelf:has(.shelf-row--opening) .shelf-row:not(.shelf-row--opening) {
   opacity: 0;
   translate: 0 48px;
   transition:
@@ -523,21 +528,21 @@
   pointer-events: none;
 }
 
-.shelf:has(.shelf-row--opening) .shelf-titles,
-.shelf:has(.shelf-row--opening) .shelf-bar,
-.shelf:has(.shelf-row--opening) .shelf__head {
+html:not(.can-cross) .shelf:has(.shelf-row--opening) .shelf-titles,
+html:not(.can-cross) .shelf:has(.shelf-row--opening) .shelf-bar,
+html:not(.can-cross) .shelf:has(.shelf-row--opening) .shelf__head {
   opacity: 0;
   transition: opacity 200ms var(--ease);
   pointer-events: none;
 }
 
-/* Coming back: the scenes rise in around the returning book. */
-.shelf--returning .shelf-row__scene {
+/* Coming back by hand: the scenes rise in around the returning book. */
+html:not(.can-cross) .shelf--returning .shelf-row__scene {
   animation: scene-return 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.shelf--returning .shelf-titles,
-.shelf--returning .shelf-bar {
+html:not(.can-cross) .shelf--returning .shelf-titles,
+html:not(.can-cross) .shelf--returning .shelf-bar {
   animation: chrome-fade 420ms var(--ease);
 }
 
@@ -782,7 +787,7 @@
 .shelf-bar__title {
   font-family: var(--font-serif);
   font-size: var(--text-17);
-  font-weight: 600;
+  font-weight: var(--weight-heading);
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -812,11 +817,12 @@
   height: 2.5rem;
   padding: 0 var(--sp-5);
   border-radius: var(--radius-pill);
-  background: var(--blue);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: var(--text-13);
   font-weight: 600;
-  box-shadow: 0 6px 16px rgba(61, 99, 242, 0.28);
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 24%, transparent);
   transition:
     background-color var(--t-fast) var(--ease),
     transform var(--t-fast) var(--ease);
@@ -1033,3 +1039,52 @@
   font-style: normal !important;
 }
 
+
+/* ---- What the browser carries across (see crossing.css) ------------ */
+
+/* Three objects exist on both screens and travel instead of dissolving:
+   the front board of the book being opened (or brought home), the book's
+   title, and the wordmark. Only one element may wear each name at a time,
+   so the names are given to the moving book alone. */
+html.can-cross .shelf-row--opening .book3d__front,
+html.can-cross .shelf-row--returning .book3d__front {
+  view-transition-name: tome;
+}
+
+html.can-cross .shelf:has(.shelf-row--opening) .shelf-titles__item[aria-current="true"],
+html.can-cross .shelf--returning .shelf-titles__item[aria-current="true"] {
+  view-transition-name: book-title;
+}
+
+html.can-cross .shelf__head .brand {
+  view-transition-name: brand;
+}
+
+html.can-cross .shelf-bar {
+  view-transition-name: shelf-bar;
+}
+
+/* The board is the only part of the book that travels. On the way out the
+   rest of the volume goes with it at the moment it lifts (the book is
+   square to the reader by then, so spine and page block are edge-on and
+   nothing visibly vanishes); on the way home the rest fills in around the
+   board once it has landed. */
+html.can-cross .shelf-row--lifted .book3d__face:not(.book3d__front),
+html.can-cross .shelf-row--returning .book3d__face:not(.book3d__front) {
+  opacity: 0;
+  /* Gone at once: the transition photographs this frame. Only coming back
+     (the rule below, when the class is removed) takes its time. */
+  transition: none;
+}
+
+html.can-cross .book3d__face:not(.book3d__front) {
+  transition: opacity 260ms var(--ease);
+}
+
+/* The board's inside (the endpaper) faces away in 3D and is never seen, but
+   a view transition photographs the board flat, where the endpaper unfolds
+   beside it as a blank sheet. It stays home while the board travels. */
+html.can-cross .shelf-row--lifted .book3d__endpaper,
+html.can-cross .shelf-row--returning .book3d__endpaper {
+  display: none;
+}
