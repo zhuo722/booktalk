@@ -1,28 +1,59 @@
 # BookTalk
 
-**Live demo: [https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** — five public-domain classics preloaded (*Alice's Adventures in Wonderland*, *Dr. Jekyll and Mr. Hyde*, *The Time Machine*, *Peter Pan*, *A Christmas Carol*); pick one and ask. (Free tier: the first visit after a quiet spell takes about a minute to wake up.)
+**Ask a book out loud, and hear it answer from its own pages.**
 
-![The shelf: each book a 3D hardback with a generated cover, turning to face you as it scrolls into the middle](docs/images/shelf.jpg)
+**[Live demo](https://booktalk-a31g.onrender.com)** · [中文](README.zh-CN.md) · [Architecture](docs/ARCHITECTURE.md) · [Eval report](backend/eval/report.md) · [Design brief](frontend/DESIGN.md)
+
+![The shelf: each book a 3D hardback with a generated cover, and the room takes the colour of the book in front](docs/images/shelf.jpg)
+
+Upload a PDF book, ask it a question out loud, and hear the book answer, grounded in its
+own pages, with the passages it used shown on screen. The interesting part is not that it
+works but *how fast* and *how honestly* it works: the answer starts being spoken while the
+language model is still writing it; the retrieval that feeds it is a hand-rolled hybrid
+pipeline (structure-aware chunks, dense + BM25 fusion, a 5 MB cross-encoder rerank) with
+no RAG framework anywhere in the stack; and every *retrieval* number in this README comes
+out of an ablation harness in `backend/eval/` that you can re-run.
+
+The live demo has five public-domain classics on the shelf (*Alice's Adventures in
+Wonderland*, *Dr. Jekyll and Mr. Hyde*, *The Time Machine*, *Peter Pan*, *A Christmas
+Carol*): pick one and ask. It runs on a free instance, so the first visit after a quiet
+spell takes about a minute to wake up.
+
+| | |
+|---|---|
+| **Retrieval** | recall@1 **0.856 → 0.950** from naive chunking to the full pipeline, on 88 questions about a fixture book no model has read |
+| **Honesty** | questions the book does not answer are refused **8 / 8** in every ablation arm |
+| **Speed** | first audio **2.7 s** at the API and **~3.9 s** in the browser, both hand-measured locally rather than by the harness |
+| **Stack** | FastAPI · SQLite + numpy · FlashRank · OpenAI speech · React 18, Vite, TypeScript |
+| **Tests** | 406 offline backend tests · 28 frontend units |
+
+---
+
+## The interface
+
+![Opening a book: the cover, the title and the wordmark travel from the shelf to the reader in one movement, and back again (slowed down)](docs/images/crossing.gif)
+
+**The book in front sets the colour.** The app has no theme colour of its own: the room is
+a wash of the cloth of the book on the shelf, gliding from one book's colour to the next as
+you scroll, and the reader keeps the colour of the open book. **Opening a book is one
+movement.** With View Transitions, the cover, the title and the wordmark travel between the
+two screens while everything else dissolves, so there is no blank frame and no change of
+background (browsers without them, or with reduced motion asked for, get a hand-made
+flight of the same cover). **Two typefaces carry all the text:** Literata for what you read,
+Instrument Sans for what you operate.
+
+![The reader: the chapter page beside the conversation; the answer's sentences that trace back to a passage are highlighted, and the five sources it used are listed with chapter and pages](docs/images/reader.jpg)
+
+Every answer lists the passages it drew from, with chapter and pages, and the sentences
+that trace back to one of them are highlighted. This capture is from the hosted demo,
+which runs chat on DeepSeek on a free instance; its first audio (7.2 s here) is slower than
+the local numbers under [Measured latency](#measured-latency).
 
 <p>
-  <img src="docs/images/reader.jpg" width="68%" alt="The reader: the chapter page beside the conversation, with starter questions in the book's own language" />
-  <img src="docs/images/phone.jpg" width="28%" alt="The shelf on a phone" />
+  <img src="docs/images/chapter.jpg" width="61%" alt="Reading a chapter through: the whole chapter in a sheet over the book" />
+  <img src="docs/images/phone.jpg" width="17.5%" alt="The shelf on a phone" />
+  <img src="docs/images/phone-reader.jpg" width="17.5%" alt="The reader on a phone, with starter questions in the book's own language" />
 </p>
-
-![Reading a chapter through: the whole chapter in a sheet over the book, and a citation turns straight to its passage](docs/images/chapter.jpg)
-
-Upload a PDF book, ask it a question out loud, and hear the book answer — grounded in
-its own pages, with the passages it used shown on screen. The interesting part is not
-that it works but *how fast* and *how honestly* it works: the answer starts being spoken
-while the language model is still writing it, the retrieval that feeds it is a
-hand-rolled hybrid pipeline (structure-aware chunks, dense + BM25 fusion, a 5 MB
-cross-encoder rerank) with no RAG framework anywhere in the stack, and every *retrieval*
-number in this README comes out of an ablation harness in `backend/eval/` that you can
-re-run. Measured on a fixture book nobody has ever read: recall@1 **0.856 → 0.950** from
-naive chunking to the full pipeline, and 100% correct refusals on questions the book does
-not answer. The two first-audio numbers are the exception — **2.7 s** read off the API's
-own `first_audio_ms` timing and **~3.9 s** observed in the browser, both by hand, neither
-by the harness.
 
 ---
 
@@ -100,7 +131,7 @@ endpoints that need a model.
 
 ```bash
 cd backend && .venv/bin/python -m pytest        # 406 offline tests, no network
-cd frontend && npm run test && npm run build    # 26 vitest units, zero-error tsc
+cd frontend && npm run test && npm run build    # 28 vitest units, zero-error tsc
 
 cd backend
 .venv/bin/python eval/make_fixture_book.py      # regenerate the fixture + golden set
@@ -301,6 +332,10 @@ folded in, because the difference is real and a reader deserves to see both. Bot
 single-machine hand measurements rather than harness output, which is why they carry a
 provenance note the retrieval rows do not need.
 
+The hosted demo is slower than these numbers. It sends chat completions to DeepSeek
+rather than OpenAI and runs on Render's free tier; once the instance was warm, first audio
+there came to 6–8 s on three questions asked on 2026-11-29.
+
 ---
 
 ## Licensing and attribution
@@ -308,11 +343,10 @@ provenance note the retrieval rows do not need.
 This project is MIT. Its dependencies and borrowed code are not all MIT, and that matters:
 
 - **PyMuPDF and `pymupdf4llm` are AGPL-3.0** (dual-licensed with a commercial Artifex
-  license). AGPL obligations attach on *distribution*, including network use. This is a
-  locally-run take-home assessment that is not distributed or offered as a service, so
-  the AGPL terms are satisfied as-is — but shipping BookTalk as a product would require
-  either open-sourcing it under AGPL or buying an Artifex commercial license. Flagging it
-  rather than burying it.
+  license). AGPL obligations attach on *distribution*, including network use. The public
+  demo serves exactly the code published in this repository; shipping BookTalk as a
+  closed product would require either releasing it under the AGPL or buying an Artifex
+  commercial license. Flagging it rather than burying it.
 - **Vendored LiveKit sentence splitter** — `app/speech/sentences.py` contains a port of
   LiveKit Agents' rule-based sentence tokenizer (**Apache-2.0**), attributed in the file
   at the vendored block.
@@ -353,7 +387,8 @@ Known, and deliberate:
   gate that skips generation would need a signal available *before* the answer exists,
   and the obvious candidate is the retrieval confidence score, which is the one signal
   measured to be wrong in both directions. Not a flag away; a research question.
-- **No auth, no deployment, no dark mode.** Out of scope by SPEC §12.
+- **No accounts and no dark mode.** Out of scope by SPEC §12; the public demo protects
+  itself with per-IP and daily limits instead of a sign-in.
 
 ---
 
@@ -363,9 +398,9 @@ Known, and deliberate:
 |---|---|
 | [SPEC.md](SPEC.md) | The binding technical contract, written before any code. §14 is the research-driven v2 revision. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The pipeline in depth: ingestion ladder, chunking, retrieval, citations, speech, storage. |
-| [docs/TESTING.md](docs/TESTING.md) | What the 406 offline tests cover (359 unit + 47 integration, plus 26 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
+| [docs/TESTING.md](docs/TESTING.md) | What the 406 offline tests cover (359 unit + 47 integration, plus 28 frontend vitest units), how to run them, the eval harness, and a manual E2E checklist. |
 | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How this was built with AI agents — the process record, including what went wrong. |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | The open-source research pass: what was adopted, from where, and what was rejected. |
 | [backend/eval/README.md](backend/eval/README.md) | The fixture book, the question set, the arms and the metrics. |
 | [backend/eval/make_real_book.py](backend/eval/make_real_book.py) | A CLI that fetches a public-domain Project Gutenberg book, strips the licence wrapper, finds its chapter breaks and typesets the first 12 complete chapters into a PDF with an embedded outline. The fixture is invented on purpose; this is how real books were made to test the ingestion ladder on text nobody wrote for it. |
-| [frontend/DESIGN.md](frontend/DESIGN.md) · [frontend/DESIGN-SHELF.md](frontend/DESIGN-SHELF.md) | The design briefs the UI was built against: the "Studio Light" light-surface system (v3, the third direction) and the shelf landing screen that sits in front of the conversation. Where the frontend's visual decisions are argued, including where a brief deliberately overrides a design skill. |
+| [frontend/DESIGN.md](frontend/DESIGN.md) · [frontend/DESIGN-SHELF.md](frontend/DESIGN-SHELF.md) | The design briefs the UI was built against: v4 "Bound" (the book in front sets the colour, one movement between the screens), revising the v3 "Studio Light" light-surface system, and the shelf landing screen that sits in front of the conversation. Where the frontend's visual decisions are argued, including where a brief deliberately overrides a design skill. |

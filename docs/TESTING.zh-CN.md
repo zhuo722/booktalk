@@ -24,7 +24,7 @@ cd backend
 .venv/bin/python -m pytest tests/integration -q # 43
 
 cd ../frontend
-npm run test                                    # 26 vitest units
+npm run test                                    # 28 vitest units
 npm run build                                   # tsc -b && vite build, must be zero-error
 ```
 

@@ -1,26 +1,52 @@
 # BookTalk
 
-[English](README.md) · **中文**
+**开口问一本书，听它用原文回答。**
 
-**在线演示：[https://booktalk-a31g.onrender.com](https://booktalk-a31g.onrender.com)** —— 预置五本公版经典（*Alice's Adventures in Wonderland*、*Dr. Jekyll and Mr. Hyde*、*The Time Machine*、*Peter Pan*、*A Christmas Carol*），选一本直接提问。（免费实例，一段时间无人访问后首次打开约需一分钟唤醒。）
+**[在线演示](https://booktalk-a31g.onrender.com)** · [English](README.md) · [架构](docs/ARCHITECTURE.zh-CN.md) · [评测报告](backend/eval/report.md) · [设计说明](frontend/DESIGN.zh-CN.md)
 
-![书架：每本书都是一本带生成封面的 3D 精装书，滚到中间时转向你](docs/images/shelf.jpg)
+![书架：每本书都是一本带生成封面的 3D 精装书，整个房间取当前那本书的颜色](docs/images/shelf.jpg)
 
-<p>
-  <img src="docs/images/reader.jpg" width="68%" alt="阅读页：章节页面在左，对话在右，推荐问题用书本身的语言" />
-  <img src="docs/images/phone.jpg" width="28%" alt="手机上的书架" />
-</p>
-
-![通读整章：整章原文在书页上方的面板里展开，点引用可直接翻到对应段落](docs/images/chapter.jpg)
-
-上传一本 PDF 书，开口问它一个问题，然后听这本书回答 —— 答案基于书自己的页面，用到的段落
+上传一本 PDF 书，开口问它一个问题，然后听这本书回答：答案基于书自己的页面，用到的段落
 同时显示在屏幕上。有意思的地方不是它能跑通，而是它跑得*多快*、*多诚实*：语言模型还在写
 答案的时候，语音就已经开始念了；喂给它的检索是手写的混合检索流水线（结构感知的 chunk、
 向量检索 + BM25 融合、5 MB 的 cross-encoder 重排），整个技术栈里没有任何 RAG 框架；本文
-里每一个*检索*数字都出自 `backend/eval/` 里的消融实验工具，你可以自己重跑。在一本没人读
-过的测试用书上测得：从朴素分块到完整流水线，recall@1 **0.856 → 0.950**；对书里没有答案的
-问题，拒答 100% 正确。两个首次出声的数字是例外 —— 从 API 自己的 `first_audio_ms` 计时读
-出的 **2.7 s**，以及在浏览器里观察到的 **~3.9 s**，两个都是手工测的，都不来自这套工具。
+里每一个*检索*数字都出自 `backend/eval/` 里的消融实验工具，你可以自己重跑。
+
+在线演示的书架上有五本公版经典（*Alice's Adventures in Wonderland*、*Dr. Jekyll and
+Mr. Hyde*、*The Time Machine*、*Peter Pan*、*A Christmas Carol*），选一本直接提问。它跑在
+免费实例上，一段时间没人访问后，第一次打开约需一分钟唤醒。
+
+| | |
+|---|---|
+| **检索** | 从朴素分块到完整流水线，recall@1 **0.856 → 0.950**（一本没有模型读过的测试用书，88 个问题） |
+| **诚实** | 书里没有答案的问题，每一组消融都 **8 / 8** 正确拒答 |
+| **速度** | 首次出声：API 端 **2.7 s**，浏览器里 **~3.9 s**，都是本地手工测量，不来自评测工具 |
+| **技术栈** | FastAPI · SQLite + numpy · FlashRank · OpenAI 语音 · React 18、Vite、TypeScript |
+| **测试** | 406 个离线后端测试 · 28 个前端单元测试 |
+
+---
+
+## 界面
+
+![打开一本书：封面、书名和标识在一个连续的动作里从书架移到阅读页，再移回来（慢放）](docs/images/crossing.gif)
+
+**颜色跟着书走。** 应用没有自己的主题色：房间的底色取书架上当前那本书的书布颜色，滚动时
+在相邻两本书之间平滑过渡；阅读页保留打开那本书的颜色。**打开一本书是一个连续的动作。**
+借助 View Transitions，封面、书名和标识在两个页面之间移动，其余部分重叠溶解，中间没有空白
+帧，背景也不会切换（不支持 View Transitions 或开启了“减少动态效果”的浏览器，会改用手写的
+同一套封面飞行动画）。**两套字体：**读的内容用 Literata，操作的部分用 Instrument Sans。
+
+![阅读页：章节页面在左，对话在右；答案里能追溯到原文的句子会高亮，下方列出用到的五处来源，带章节和页码](docs/images/reader.jpg)
+
+每个回答都会列出它引用的段落，标明章节和页码；能追溯到原文的句子会被高亮。这张截图来自
+线上演示，它的对话模型用的是 DeepSeek，跑在免费实例上，首次出声（这次是 7.2 s）比下文
+[实测延迟](#实测延迟)里的本地数字慢。
+
+<p>
+  <img src="docs/images/chapter.jpg" width="61%" alt="通读整章：整章原文在书页上方的面板里展开" />
+  <img src="docs/images/phone.jpg" width="17.5%" alt="手机上的书架" />
+  <img src="docs/images/phone-reader.jpg" width="17.5%" alt="手机上的阅读页，推荐问题用书本身的语言" />
+</p>
 
 ---
 
@@ -96,7 +122,7 @@ npm run dev                   # http://localhost:5173, proxies /api to :8000
 
 ```bash
 cd backend && .venv/bin/python -m pytest        # 406 offline tests, no network
-cd frontend && npm run test && npm run build    # 26 vitest units, zero-error tsc
+cd frontend && npm run test && npm run build    # 28 vitest units, zero-error tsc
 
 cd backend
 .venv/bin/python eval/make_fixture_book.py      # regenerate the fixture + golden set
@@ -268,6 +294,9 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
 到的数字单独列出而不是并进去，因为这个差距是真实存在的，读者应该两个都看到。两个都是单机
 手工测量而不是评测工具的输出，所以它们带了一条检索那两行不需要的来源说明。
 
+线上演示比这些数字慢：它的对话请求走 DeepSeek 而不是 OpenAI，又跑在 Render 的免费实例上。
+实例热起来之后，2026-11-29 问的三个问题首次出声在 6–8 s。
+
 ---
 
 ## 许可与署名
@@ -275,9 +304,9 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
 本项目是 MIT。它的依赖和借用的代码并不都是 MIT，这一点很重要：
 
 - **PyMuPDF 和 `pymupdf4llm` 是 AGPL-3.0**（与 Artifex 的商业许可双授权）。AGPL 的义务在
-  *分发*时触发，包括通过网络提供服务。这是一份本地运行、既不分发也不作为服务提供的
-  take-home 作业，所以当前状态就满足 AGPL 条款 —— 但如果把 BookTalk 作为产品发布，就必须要
-  么以 AGPL 开源，要么购买 Artifex 的商业许可。这里明确写出来，而不是藏起来。
+  *分发*时触发，包括通过网络提供服务。线上演示运行的正是本仓库公开的代码；如果把
+  BookTalk 作为闭源产品发布，就必须要么以 AGPL 开源，要么购买 Artifex 的商业许可。这里明确
+  写出来，而不是藏起来。
 - **内置的 LiveKit 断句器** —— `app/speech/sentences.py` 里有一份 LiveKit Agents 基于规则的
   句子分词器的移植（**Apache-2.0**），在文件里那段内置代码处标注了出处。
 - **FlashRank** —— Apache-2.0。`onnxruntime` MIT，`semchunk` MIT，`Metaphone` BSD，
@@ -313,7 +342,8 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
   上的依据不足横幅是事后检查 —— 它需要写完的答案，所以按构造就不可能阻止一个答案被生成。一
   个能跳过生成的闸门，需要一个在答案存在*之前*就拿得到的信号，最明显的候选是检索置信分数，
   而它恰好是被测出两个方向都错的那个信号。这不是加个开关的事，是一个研究问题。
-- **没有鉴权、没有部署、没有深色模式。**按 SPEC §12 属于范围外。
+- **没有账号体系，没有深色模式。**按 SPEC §12 属于范围外；线上演示靠按 IP 和按天的限额
+  保护自己，不靠登录。
 
 ---
 
@@ -323,9 +353,9 @@ SPEC §1 定的目标是转写完成后 ≤3.5 s 出第一声可听见的音频�
 |---|---|
 | [SPEC.zh-CN.md](SPEC.zh-CN.md) | 有约束力的技术契约，写在任何代码之前。§14 是基于调研的 v2 修订。 |
 | [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md) | 流水线的细节：入库阶梯、分块、检索、引用、语音、存储。 |
-| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 406 个离线测试覆盖了什么（359 个单元 + 47 个集成，另加 26 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
+| [docs/TESTING.zh-CN.md](docs/TESTING.zh-CN.md) | 406 个离线测试覆盖了什么（359 个单元 + 47 个集成，另加 28 个前端 vitest 单元测试）、怎么跑、评测工具，以及一份手工 E2E 检查清单。 |
 | [docs/AI_WORKFLOW.zh-CN.md](docs/AI_WORKFLOW.zh-CN.md) | 这个项目是怎么用 AI agent 做出来的 —— 过程记录，包括哪里出过问题。 |
 | [docs/RESEARCH.zh-CN.md](docs/RESEARCH.zh-CN.md) | 开源调研的那一轮：采用了什么、从哪里来、放弃了什么。 |
 | [backend/eval/README.zh-CN.md](backend/eval/README.zh-CN.md) | 测试用书、问题集、各个分组和指标。 |
 | [backend/eval/make_real_book.py](backend/eval/make_real_book.py) | 一个命令行工具：抓取 Project Gutenberg 上的公有领域书籍，剥掉许可声明外壳，找出章节分界，把前 12 个完整章节排版成一个带内嵌大纲的 PDF。测试用书是刻意编造的；真实的书是这样造出来的，用来在没人为它写过的文本上检验入库阶梯。 |
-| [frontend/DESIGN.zh-CN.md](frontend/DESIGN.zh-CN.md) · [frontend/DESIGN-SHELF.zh-CN.md](frontend/DESIGN-SHELF.zh-CN.md) | UI 是照着这两份设计说明做的：“Studio Light”浅色表面体系（v3，第三个方向），以及挡在对话前面的书架落地页。前端的视觉决策在这里论证，包括某份设计说明在哪些地方刻意覆盖了某个设计 skill。 |
+| [frontend/DESIGN.zh-CN.md](frontend/DESIGN.zh-CN.md) · [frontend/DESIGN-SHELF.zh-CN.md](frontend/DESIGN-SHELF.zh-CN.md) | UI 是照着这两份设计说明做的：v4“Bound”（颜色跟着书走，两个页面之间一个连续的动作），它修订了 v3 的“Studio Light”浅色表面体系；以及挡在对话前面的书架落地页。前端的视觉决策在这里论证，包括某份设计说明在哪些地方刻意覆盖了某个设计 skill。 |
