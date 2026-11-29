@@ -122,7 +122,7 @@ npm run dev                   # http://localhost:5173, proxies /api to :8000
 
 ```bash
 cd backend && .venv/bin/python -m pytest        # 406 offline tests, no network
-cd frontend && npm run test && npm run build    # 28 vitest units, zero-error tsc
+cd frontend && npm run test && npm run build    # 32 vitest units, zero-error tsc
 
 cd backend
 .venv/bin/python eval/make_fixture_book.py      # regenerate the fixture + golden set

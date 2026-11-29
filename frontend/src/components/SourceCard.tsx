@@ -13,7 +13,7 @@ export function sourceLabel(source: Source): string {
 interface SourceCardProps {
   source: Source;
   index: number;
-  /** True while the matching answer sentence is hovered. */
+  /** True while it, or an answer sentence citing it, is hovered. */
   lit: boolean;
   onHover: (chunkId: string | null) => void;
   /** Turn the book beside the conversation to this passage. */

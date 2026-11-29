@@ -22,6 +22,8 @@ import {
 import { SourceCard, sourceLabel } from "./SourceCard";
 import { suggestionsFor } from "../lib/suggestions";
 import { languageOf } from "../lib/localVoice";
+import { sentenceLit, sourceLit } from "../lib/highlight";
+import type { Hover } from "../lib/highlight";
 import { Tip } from "./Tip";
 import { Visualizer } from "./Visualizer";
 
@@ -79,12 +81,12 @@ function StreamingAnswer({ exchange }: { exchange: Exchange }) {
 
 function FinalAnswer({
   exchange,
-  hoveredChunk,
-  onHoverChunk,
+  hover,
+  onHover,
 }: {
   exchange: Exchange;
-  hoveredChunk: string | null;
-  onHoverChunk: (chunkId: string | null) => void;
+  hover: Hover;
+  onHover: (hover: Hover) => void;
 }) {
   const { answer, citations } = exchange;
   if (!answer) return null;
@@ -116,13 +118,13 @@ function FinalAnswer({
     if (start > cursor) {
       parts.push(<span key={`gap-${i}`}>{answer.slice(cursor, start)}</span>);
     }
-    const lit = hoveredChunk !== null && c.chunk_ids.includes(hoveredChunk);
+    const lit = sentenceLit(hover, i, c.chunk_ids);
     parts.push(
       <span
         key={`cite-${i}`}
         className={lit ? "sentence sentence--lit" : "sentence"}
-        onMouseEnter={() => onHoverChunk(c.chunk_ids[0])}
-        onMouseLeave={() => onHoverChunk(null)}
+        onMouseEnter={() => onHover({ kind: "sentence", index: i, chunks: c.chunk_ids })}
+        onMouseLeave={() => onHover(null)}
       >
         {answer.slice(start, end)}
       </span>,
@@ -142,13 +144,13 @@ function FinalAnswer({
  */
 function Sources({
   sources,
-  hoveredChunk,
-  onHoverChunk,
+  hover,
+  onHover,
   onOpenChapter,
 }: {
   sources: Source[];
-  hoveredChunk: string | null;
-  onHoverChunk: (chunkId: string | null) => void;
+  hover: Hover;
+  onHover: (hover: Hover) => void;
   onOpenChapter: (passage: CitedPassage) => void;
 }) {
   return (
@@ -164,8 +166,8 @@ function Sources({
               key={s.chunk_id}
               source={s}
               index={i}
-              lit={hoveredChunk === s.chunk_id}
-              onHover={onHoverChunk}
+              lit={sourceLit(hover, s.chunk_id)}
+              onHover={(chunk) => onHover(chunk ? { kind: "source", chunk } : null)}
               onOpenChapter={onOpenChapter}
             />
           ))}
@@ -243,7 +245,7 @@ function ExchangeView({
   onStop,
   onOpenChapter,
 }: ExchangeViewProps) {
-  const [hoveredChunk, setHoveredChunk] = useState<string | null>(null);
+  const [hover, setHover] = useState<Hover>(null);
   const streaming = exchange.status === "streaming";
   const hasText = exchange.segments.length > 0 || exchange.answer !== null;
   const pills = timingPills(exchange);
@@ -306,8 +308,8 @@ function ExchangeView({
           {!streaming && (
             <FinalAnswer
               exchange={exchange}
-              hoveredChunk={hoveredChunk}
-              onHoverChunk={setHoveredChunk}
+              hover={hover}
+              onHover={setHover}
             />
           )}
 
@@ -361,8 +363,8 @@ function ExchangeView({
               {showSources && (
                 <Sources
                   sources={sources}
-                  hoveredChunk={hoveredChunk}
-                  onHoverChunk={setHoveredChunk}
+                  hover={hover}
+                  onHover={setHover}
                   onOpenChapter={onOpenChapter}
                 />
               )}
@@ -379,8 +381,8 @@ function ExchangeView({
                 key={s.chunk_id}
                 source={s}
                 index={i}
-                lit={hoveredChunk === s.chunk_id}
-                onHover={setHoveredChunk}
+                lit={sourceLit(hover, s.chunk_id)}
+                onHover={(chunk) => setHover(chunk ? { kind: "source", chunk } : null)}
                 onOpenChapter={onOpenChapter}
               />
             ))}
